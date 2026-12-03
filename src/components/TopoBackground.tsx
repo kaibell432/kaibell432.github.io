@@ -3,7 +3,7 @@
  * Each "hill" is a stack of closed, wobbly rings drawn as smooth
  * Catmull-Rom curves.
  */
-import { useId } from 'react';
+import { useId, useSyncExternalStore } from 'react';
 import { cn } from './ui';
 
 export type Point = [number, number];
@@ -20,6 +20,56 @@ export type Hill = {
 
 /** The SVG's coordinate space; it is laid out with `xMidYMid slice` over its box. */
 export const TOPO_VIEW = { w: 1200, h: 800 };
+
+/** The part of the terrain a band shows, in TOPO_VIEW units, with the same aspect as the band. */
+export type View = { x: number; y: number; w: number; h: number };
+
+export const DEFAULT_VIEW: View = { x: 0, y: 0, ...TOPO_VIEW };
+
+/** What `xMidYMid slice` shows on a `w`×`h` box: the sheet scaled to cover it, centred. */
+export function sliceView(w: number, h: number): View {
+  const s = Math.max(w / TOPO_VIEW.w, h / TOPO_VIEW.h);
+  return viewAt(w, h, s, TOPO_VIEW.h / 2 - h / (2 * s));
+}
+
+/** A view of a `w`×`h` box at scale `s` (px per unit), centred horizontally, its top edge at `y`. */
+export function viewAt(w: number, h: number, s: number, y: number): View {
+  return { x: TOPO_VIEW.w / 2 - w / (2 * s), y, w: w / s, h: h / s };
+}
+
+/*
+ * The hero's view is shared: the hero sets it (see Traverse's fitHeroView), and the
+ * hero's backdrop, its traverse and the seam that carries its terrain into About all
+ * read it, so the route and both drawings of the terrain always line up.
+ */
+let heroView: View | null = null;
+const heroListeners = new Set<() => void>();
+
+export function setHeroView(next: View) {
+  if (heroView && (['x', 'y', 'w', 'h'] as const).every((k) => Math.abs(heroView![k] - next[k]) < 0.01)) return;
+  heroView = next;
+  heroListeners.forEach((fn) => fn());
+}
+
+export function useHeroView(): View | null {
+  return useSyncExternalStore(
+    (fn) => {
+      heroListeners.add(fn);
+      return () => heroListeners.delete(fn);
+    },
+    () => heroView,
+    () => null,
+  );
+}
+
+const box = (v: View) => `${v.x} ${v.y} ${v.w} ${v.h}`;
+
+/** The sheet grown to include `v`: the grid and fade cover the sheet as always, plus any terrain a wide view reveals past it. */
+function cover(v: View) {
+  const x = Math.min(0, v.x);
+  const y = Math.min(0, v.y);
+  return { x, y, width: Math.max(TOPO_VIEW.w, v.x + v.w) - x, height: Math.max(TOPO_VIEW.h, v.y + v.h) - y };
+}
 
 /** The hero's main hill, its peak toward the upper right: the hero traverse climbs it to the summit. */
 export const MAIN_HILL: Hill = { cx: 1020, cy: 200, radius: 560, levels: 15, seed: 1.3, accent: [3] };
@@ -84,16 +134,27 @@ const CONTOURS = HILLS.flatMap((hill, h) =>
  * with no grid or mask, used by `TerrainSeam` to carry a dark band's contours
  * across its edge onto the paper.
  */
-export function TopoBackground({ tone = 'dark', className }: { tone?: 'dark' | 'light'; className?: string }) {
+export function TopoBackground({
+  tone = 'dark',
+  view,
+  className,
+}: {
+  tone?: 'dark' | 'light';
+  /** Show exactly this part of the terrain (same aspect as the box). Omitted: the whole sheet, sliced to cover. */
+  view?: View | null;
+  className?: string;
+}) {
   // Hero and Contact both render the dark sheet, so the defs need unique ids.
   const uid = useId().replace(/:/g, '');
+  const v = view ?? DEFAULT_VIEW;
+  const sheet = cover(v);
 
   if (tone === 'light') {
     return (
       <svg
         aria-hidden
         className={cn('deco pointer-events-none absolute inset-0 size-full overflow-visible', className)}
-        viewBox="0 0 1200 800"
+        viewBox={box(v)}
         preserveAspectRatio="xMidYMid slice"
       >
         <g fill="none" stroke="var(--color-ink)">
@@ -115,7 +176,7 @@ export function TopoBackground({ tone = 'dark', className }: { tone?: 'dark' | '
     <svg
       aria-hidden
       className={cn('deco pointer-events-none absolute inset-0 size-full', className)}
-      viewBox="0 0 1200 800"
+      viewBox={box(v)}
       preserveAspectRatio="xMidYMid slice"
     >
       <defs>
@@ -127,11 +188,11 @@ export function TopoBackground({ tone = 'dark', className }: { tone?: 'dark' | '
           <stop offset="100%" stopColor="#fff" stopOpacity="0.15" />
         </radialGradient>
         <mask id={`${uid}-mask`}>
-          <rect width="1200" height="800" fill={`url(#${uid}-fade)`} />
+          <rect {...sheet} fill={`url(#${uid}-fade)`} />
         </mask>
       </defs>
 
-      <rect width="1200" height="800" fill={`url(#${uid}-grid)`} />
+      <rect {...sheet} fill={`url(#${uid}-grid)`} />
       <g mask={`url(#${uid}-mask)`} fill="none">
         {CONTOURS.map((c) => (
           <path
@@ -156,6 +217,7 @@ export function TopoBackground({ tone = 'dark', className }: { tone?: 'dark' | '
  */
 export function TerrainSeam({ band, edge }: { band: 'hero' | 'contact'; edge: 'top' | 'bottom' }) {
   const h = `var(--${band}-h, 48rem)`;
+  const heroView = useHeroView();
   return (
     <div
       aria-hidden
@@ -170,7 +232,7 @@ export function TerrainSeam({ band, edge }: { band: 'hero' | 'contact'; edge: 't
         className="absolute inset-x-0"
         style={edge === 'top' ? { height: h, bottom: '100%' } : { height: h, top: '100%' }}
       >
-        <TopoBackground tone="light" />
+        <TopoBackground tone="light" view={band === 'hero' ? heroView : null} />
       </div>
     </div>
   );

@@ -8,9 +8,9 @@ import {
 } from '@radix-ui/react-icons';
 import { facts, profile } from '../content';
 import { SURVEY_MARGIN, useHeightVar, useReveal } from '../hooks';
-import { TopoBackground } from './TopoBackground';
+import { TopoBackground, useHeroView } from './TopoBackground';
 import { ViewerLink } from './Viewer';
-import { Traverse } from './Traverse';
+import { Traverse, useFitHeroView } from './Traverse';
 import { button, cn, IconLink } from './ui';
 
 const delay = (ms: number) => ({ '--reveal-delay': `${ms}ms` }) as CSSProperties;
@@ -18,10 +18,13 @@ const delay = (ms: number) => ({ '--reveal-delay': `${ms}ms` }) as CSSProperties
 export function Hero() {
   const ref = useHeightVar<HTMLElement>('--hero-h');
   const factsRef = useReveal<HTMLDListElement>(SURVEY_MARGIN);
+  // One terrain view for the backdrop, the traverse and About's seam, fitted so the route clears the header and facts.
+  useFitHeroView(ref, factsRef);
+  const view = useHeroView();
 
   return (
     <section ref={ref} id="top" aria-label="Introduction" className="relative overflow-hidden bg-main text-on-main">
-      <TopoBackground />
+      <TopoBackground view={view} />
 
       <div className="container-site relative grid items-center gap-14 pt-32 pb-16 lg:grid-cols-2 lg:gap-12 lg:pt-36 lg:pb-20">
         <div>
