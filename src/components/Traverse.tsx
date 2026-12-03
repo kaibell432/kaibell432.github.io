@@ -1,7 +1,7 @@
-import { useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { projects } from '../content';
 import { StationMark } from './StationMark';
-import { MAIN_HILL, ringPoint, summit, TOPO_VIEW, type Point } from './TopoBackground';
+import { MAIN_HILL, ringPoint, setHeroView, sliceView, summit, useHeroView, viewAt, type Point } from './TopoBackground';
 import { cn } from './ui';
 
 /**
@@ -11,9 +11,9 @@ import { cn } from './ui';
  * links down to its data sheet.
  *
  * From 1360px (the `route` breakpoint) the stations are plotted on the topography itself: each is a point on
- * one of the hill's contour rings (or its summit), mapped through the same
- * `xMidYMid slice` transform the hero's TopoBackground uses, so the route sits
- * exactly on the terrain at any viewport size. Below it the same list runs down
+ * one of the hill's contour rings (or its summit), mapped through the hero's shared
+ * terrain view (`useFitHeroView`), the same one its TopoBackground draws, so the route
+ * sits exactly on the terrain at any viewport size. Below it the same list runs down
  * a vertical dashed line, newest at the top.
  */
 
@@ -29,6 +29,66 @@ const CLIMB: (readonly [level: number, deg: number] | 'summit')[] = [
   [3, 84],
   'summit',
 ];
+
+/** The stations in terrain units, oldest first. */
+const CLIMB_POINTS: Point[] = CLIMB.map((c) =>
+  c === 'summit' ? summit(MAIN_HILL) : ringPoint(MAIN_HILL, c[0], (c[1] * Math.PI) / 180),
+);
+const ROUTE_TOP = Math.min(...CLIMB_POINTS.map((p) => p[1]));
+const ROUTE_BOTTOM = Math.max(...CLIMB_POINTS.map((p) => p[1]));
+
+/** Room a station needs around its centre: the mark above, up to a two-line label below. */
+const ROOM_ABOVE = 16;
+const ROOM_BELOW = 72;
+/** Clearance under the fixed 64px header and above the facts strip. */
+const HEADER_CLEAR = 64 + 16;
+const FACTS_CLEAR = 16;
+
+/**
+ * The hero's terrain view for a band of `w`×`h` whose open area runs from `top` to
+ * `bottom` (px from the band's top). Normally this is exactly `xMidYMid slice`. When
+ * the band is so wide that covering it would zoom the hill past that area (the
+ * summit under the header, the lowest stations behind the facts strip), the zoom is
+ * capped so the whole route fits, the extra width shows more terrain at the sides,
+ * and the view is shifted only as far as the route needs.
+ */
+export function fitHeroView(w: number, h: number, top: number, bottom: number) {
+  const slice = sliceView(w, h);
+  const cover = w / slice.w;
+  const fit = (bottom - top - ROOM_ABOVE - ROOM_BELOW) / (ROUTE_BOTTOM - ROUTE_TOP);
+  const s = Math.max(0.1, Math.min(cover, fit));
+  const hi = ROUTE_TOP - (top + ROOM_ABOVE) / s; // highest the view's top edge may sit (summit clear of the header)
+  const lo = ROUTE_BOTTOM - (bottom - ROOM_BELOW) / s; // lowest (bottom station clear of the facts)
+  const centred = s === cover ? slice.y : (ROUTE_TOP + ROUTE_BOTTOM) / 2 - h / (2 * s);
+  return viewAt(w, h, s, Math.min(hi, Math.max(lo, centred)));
+}
+
+/**
+ * Keeps the shared hero view in step with the hero band: fitted to the route from the
+ * `route` breakpoint, where the stations sit on the terrain, plain slice below it.
+ */
+export function useFitHeroView(bandRef: RefObject<HTMLElement | null>, factsRef: RefObject<HTMLElement | null>) {
+  useLayoutEffect(() => {
+    const band = bandRef.current;
+    if (!band) return;
+    const wide = window.matchMedia('(width >= 85rem)');
+    const update = () => {
+      const { width: w, height: h } = band.getBoundingClientRect();
+      const facts = factsRef.current;
+      const bottom = facts ? facts.getBoundingClientRect().top - band.getBoundingClientRect().top - FACTS_CLEAR : h;
+      setHeroView(wide.matches ? fitHeroView(w, h, HEADER_CLEAR, bottom) : sliceView(w, h));
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(band);
+    if (factsRef.current) observer.observe(factsRef.current);
+    wide.addEventListener('change', update);
+    return () => {
+      observer.disconnect();
+      wide.removeEventListener('change', update);
+    };
+  }, [bandRef, factsRef]);
+}
 
 /** Projects are listed newest first; climb index 0 is the oldest. */
 const climbIndex = (i: number) => projects.length - 1 - i;
@@ -46,26 +106,23 @@ type Plotted = { x: number; y: number; side: 'left' | 'right' };
 /** Station positions in the list's own pixel space, re-measured whenever the hero resizes. */
 function usePlot() {
   const ref = useRef<HTMLOListElement>(null);
+  const view = useHeroView();
   const [plot, setPlot] = useState<{ points: Plotted[]; w: number; h: number } | null>(null);
 
   useLayoutEffect(() => {
     const list = ref.current;
     const band = list?.closest('section');
-    if (!list || !band) return;
+    if (!list || !band || !view) return;
 
     const measure = () => {
       const b = band.getBoundingClientRect();
       const l = list.getBoundingClientRect();
-      // TopoBackground: viewBox 1200×800, preserveAspectRatio xMidYMid slice over the band.
-      const s = Math.max(b.width / TOPO_VIEW.w, b.height / TOPO_VIEW.h);
-      const ox = (b.width - TOPO_VIEW.w * s) / 2 - (l.left - b.left);
-      const oy = (b.height - TOPO_VIEW.h * s) / 2 - (l.top - b.top);
-      const toList = ([x, y]: Point) => ({ x: ox + x * s, y: oy + y * s });
+      // The hero's TopoBackground shows `view` across the band; map terrain units into the list's pixels.
+      const s = b.width / view.w;
+      const toList = ([x, y]: Point) => ({ x: (x - view.x) * s - (l.left - b.left), y: (y - view.y) * s - (l.top - b.top) });
 
       const peak = toList(summit(MAIN_HILL));
-      const climb = CLIMB.map((c) =>
-        toList(c === 'summit' ? summit(MAIN_HILL) : ringPoint(MAIN_HILL, c[0], (c[1] * Math.PI) / 180)),
-      );
+      const climb = CLIMB_POINTS.map(toList);
       const rightEdge = b.right - l.left;
       // Each label's real width (its text block), so the fit test matches what renders.
       const widths = [...list.querySelectorAll<HTMLElement>('[data-station-label]')].map((el) => el.offsetWidth);
@@ -84,7 +141,7 @@ function usePlot() {
     observer.observe(band);
     observer.observe(list);
     return () => observer.disconnect();
-  }, []);
+  }, [view]);
 
   return [ref, plot] as const;
 }
