@@ -3,21 +3,26 @@
 @import './tokens.css';
 
 @theme {
+  /* One family across weights and widths; dates and figures use tabular numerals, not a mono face. */
   --font-sans: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* Annotation labels (DESIGN.md typography.label / label-sm) */
-  --text-label: 0.75rem;
-  --text-label--line-height: 1.33;
-  --text-label--letter-spacing: 0.18em;
-  --text-label-sm: 0.6875rem;
-  --text-label-sm--line-height: 1;
-  --text-label-sm--letter-spacing: 0.08em;
+  /*
+   * The three sizes used below the hero. Headings, body and small text are told
+   * apart by weight, width and colour, never by an in-between size. The hero's
+   * name and the header wordmark sit outside this scale.
+   */
+  --text-heading: clamp(1.75rem, 1.1rem + 1.9vw, 2.5rem);
+  --text-heading--line-height: 1.12;
+  --text-heading--letter-spacing: -0.025em;
+  --text-body: 1.125rem;
+  --text-body--line-height: 1.6;
+  --text-small: 0.875rem;
+  --text-small--line-height: 1.45;
 
   --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
 
-  /* From here the hero traverse is plotted on the topography; below it, a vertical list. */
-  --breakpoint-route: 85rem;
+  /* From here the hero traverse is plotted across the hero's stage; below it, a vertical list. */
+  --breakpoint-route: 64rem;
 }
 
 /* Page content spans about 70% of the viewport from 1024px; phones and tablets keep 16/24px gutters. */

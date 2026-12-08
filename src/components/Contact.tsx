@@ -12,6 +12,9 @@ import { useHeightVar } from '../hooks';
 import { TopoBackground } from './TopoBackground';
 import { button, Section } from './ui';
 
+const contactLink =
+  'inline-flex items-center gap-2 rounded-md text-small font-semibold text-on-main-muted underline-offset-4 transition-colors duration-150 hover:text-on-main hover:underline';
+
 export function Contact() {
   const toast = Toast.useToastManager();
   const [copied, setCopied] = useState(false);
@@ -32,8 +35,6 @@ export function Contact() {
   return (
     <Section
       id="contact"
-      index="05"
-      label="Contact"
       tone="dark"
       title="Let’s talk."
       intro="Whether it’s a role, a project, or a question about something on this page, email is the best way to reach me."
@@ -49,31 +50,28 @@ export function Contact() {
         </div>
       }
     >
-      <div className="flex flex-col gap-4 rounded-xl bg-main-800/80 p-5 ring-1 ring-on-main/10 backdrop-blur-sm sm:flex-row sm:items-center sm:justify-between sm:p-6">
-        <a
-          href={`mailto:${profile.email}`}
-          className="min-w-0 rounded-md text-xl font-semibold break-all text-on-main decoration-accent decoration-2 underline-offset-[6px] hover:underline sm:text-3xl sm:font-stretch-semi-expanded"
-        >
-          {profile.email}
-        </a>
-        <div className="flex shrink-0 gap-3">
-          <button type="button" onClick={copyEmail} className={button.ghostDark} aria-live="polite">
-            {copied ? <CheckIcon aria-hidden /> : <CopyIcon aria-hidden />}
-            {copied ? 'Copied' : 'Copy'}
-          </button>
-          <a href={`mailto:${profile.email}`} className={button.primary}>
-            <EnvelopeClosedIcon aria-hidden />
-            Email me
-          </a>
-        </div>
-      </div>
+      {/* The address is the headline; one action sends mail, copying and the profiles are plain links. */}
+      <a
+        href={`mailto:${profile.email}`}
+        className="block w-fit max-w-full rounded-md text-heading font-bold break-all text-on-main decoration-accent decoration-2 underline-offset-[6px] font-stretch-semi-expanded hover:underline"
+      >
+        {profile.email}
+      </a>
 
-      <div className="mt-6 flex flex-wrap gap-3">
-        <a href={profile.linkedin} target="_blank" rel="noreferrer" className={button.ghostDark}>
+      <div className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-4">
+        <a href={`mailto:${profile.email}`} className={button.primary}>
+          <EnvelopeClosedIcon aria-hidden />
+          Email me
+        </a>
+        <button type="button" onClick={copyEmail} className={contactLink} aria-live="polite">
+          {copied ? <CheckIcon aria-hidden /> : <CopyIcon aria-hidden />}
+          {copied ? 'Copied' : 'Copy'}
+        </button>
+        <a href={profile.linkedin} target="_blank" rel="noreferrer" className={contactLink}>
           <LinkedInLogoIcon aria-hidden />
           LinkedIn
         </a>
-        <a href={profile.github} target="_blank" rel="noreferrer" className={button.ghostDark}>
+        <a href={profile.github} target="_blank" rel="noreferrer" className={contactLink}>
           <GitHubLogoIcon aria-hidden />
           GitHub
         </a>

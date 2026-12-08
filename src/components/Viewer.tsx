@@ -44,17 +44,17 @@ export function ViewerLink({
         <Dialog.Portal>
           <Dialog.Backdrop className="fixed inset-0 supports-[-webkit-touch-callout:none]:absolute bg-main-950/70 backdrop-blur-[2px] transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0" />
           {/* Sized to the page's content width: 70% of the viewport from 1024px. */}
-          <Dialog.Popup className="fixed inset-x-3 top-3 bottom-3 flex flex-col overflow-hidden rounded-xl bg-white text-ink shadow-2xl ring-1 ring-black/10 transition-[translate,opacity] duration-300 ease-out-expo data-ending-style:translate-y-4 data-ending-style:opacity-0 data-starting-style:translate-y-4 data-starting-style:opacity-0 sm:inset-x-6 sm:top-6 sm:bottom-6 lg:inset-x-[15%] lg:top-8 lg:bottom-8">
+          <Dialog.Popup className="fixed inset-x-3 top-3 bottom-3 flex flex-col overflow-hidden rounded-xl bg-white text-ink shadow-2xl ring-1 ring-black/10 transition-[translate,opacity] duration-240 ease-out-expo data-ending-style:translate-y-4 data-ending-style:opacity-0 data-starting-style:translate-y-4 data-starting-style:opacity-0 sm:inset-x-6 sm:top-6 sm:bottom-6 lg:inset-x-[15%] lg:top-8 lg:bottom-8">
             <header className="flex items-center gap-3 border-b border-black/[0.08] py-2.5 pr-2.5 pl-5">
               <FileTextIcon aria-hidden className="size-4 shrink-0 text-accent-ink" />
-              <Dialog.Title className="min-w-0 flex-1 truncate font-semibold font-stretch-semi-expanded">
+              <Dialog.Title className="min-w-0 flex-1 truncate text-body font-semibold font-stretch-semi-expanded">
                 {item.title}
               </Dialog.Title>
               <a
                 href={item.src}
                 target="_blank"
                 rel="noreferrer"
-                className="hidden h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-muted hover:bg-black/5 hover:text-ink sm:inline-flex"
+                className="hidden h-9 items-center gap-1.5 rounded-lg px-3 text-small font-medium text-muted transition-colors duration-150 hover:bg-black/5 hover:text-ink sm:inline-flex"
               >
                 Open in new tab
                 <ArrowTopRightIcon aria-hidden />
@@ -103,7 +103,7 @@ function ViewerBody({ item }: { item: Viewable }) {
     <div className="grid flex-1 place-items-center bg-paper p-6 text-center">
       <div className="max-w-xs">
         <FileTextIcon aria-hidden className="mx-auto size-8 text-accent-ink" />
-        <p className="mt-4 text-muted">This device opens PDFs in its own viewer.</p>
+        <p className="mt-4 text-body text-muted">This device opens PDFs in its own viewer.</p>
         <div className="mt-6 flex flex-col gap-3">
           <a href={item.src} target="_blank" rel="noreferrer" className={cn(button.primary, 'w-full')}>
             Open PDF

@@ -7,15 +7,15 @@ const polar = (r: number, deg: number) => {
 };
 
 /**
- * Circular portrait inside the survey reticle: a slow dashed orbit, four compass
- * ticks and an accent arc. `tone` matches the band it sits on.
+ * Circular portrait inside the survey reticle: a dashed orbit, four compass ticks
+ * and an accent arc, all still. `tone` matches the band it sits on.
  */
 export function Portrait({ tone = 'light', className }: { tone?: 'light' | 'dark'; className?: string }) {
   const line = tone === 'dark' ? 'var(--color-on-main)' : 'var(--color-ink)';
   return (
     <figure className={cn('relative', className)}>
       <div aria-hidden className="pointer-events-none absolute -inset-6 sm:-inset-7">
-        <svg viewBox="0 0 100 100" className="size-full overflow-visible motion-safe:animate-[spin_90s_linear_infinite]">
+        <svg viewBox="0 0 100 100" className="size-full overflow-visible">
           <circle cx="50" cy="50" r="49.5" fill="none" stroke={line} strokeOpacity="0.28" strokeWidth="0.35" strokeDasharray="0.5 1.6" />
           <path
             d={`M ${polar(49.5, 28)} A 49.5 49.5 0 0 1 ${polar(49.5, 74)}`}
