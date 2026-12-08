@@ -1,4 +1,4 @@
-import { about } from '../content';
+import { about, facts } from '../content';
 import { SURVEY_MARGIN, useReveal } from '../hooks';
 import { Portrait } from './Portrait';
 import { TerrainSeam } from './TopoBackground';
@@ -8,14 +8,27 @@ export function About() {
   const focusRef = useReveal<HTMLUListElement>(SURVEY_MARGIN);
 
   return (
-    <Section id="about" index="01" label="About" title={about.title} edge="start" seam={<TerrainSeam band="hero" edge="top" />}>
-      {/* Portrait beside the story, then the focus areas as an even strip across the full width. */}
+    <Section id="about" title={about.title} edge="start" seam={<TerrainSeam band="hero" edge="top" />}>
+      {/* Portrait centred beside the story; the key facts close the story as a two-column list. */}
       <div className="grid items-center gap-14 lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-20">
         <Portrait className="mx-auto size-52 sm:size-60 lg:mx-0 lg:ml-8 lg:size-64" />
-        <div className="max-w-3xl space-y-6 text-lg leading-relaxed text-pretty text-ink/90">
-          {about.paragraphs.map((p) => (
-            <p key={p.slice(0, 24)}>{p}</p>
-          ))}
+        <div className="max-w-[65ch]">
+          <div className="space-y-6 text-body text-pretty text-ink/90">
+            {about.paragraphs.map((p) => (
+              <p key={p.slice(0, 24)}>{p}</p>
+            ))}
+          </div>
+          <dl className="mt-10 grid gap-x-10 gap-y-5 sm:grid-cols-2">
+            {facts.map((fact) => (
+              <div key={fact.label} className="border-t border-black/[0.08] pt-3">
+                <dt className="flex items-center gap-2 text-small text-muted">
+                  <fact.icon aria-hidden className="size-3.5 shrink-0 text-accent-ink" />
+                  {fact.label}
+                </dt>
+                <dd className="mt-1 text-body font-semibold text-pretty">{fact.value}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </div>
 
@@ -23,15 +36,15 @@ export function About() {
         {about.focus.map(({ icon: Icon, title, body }) => (
           <li key={title} className="p-6">
             <Icon aria-hidden className="size-5 text-accent-ink" />
-            <h3 className="mt-4 font-semibold">{title}</h3>
-            <p className="mt-1.5 text-sm leading-relaxed text-pretty text-muted">{body}</p>
+            <h3 className="mt-4 text-body font-semibold">{title}</h3>
+            <p className="mt-1.5 text-body text-pretty text-muted">{body}</p>
           </li>
         ))}
       </ul>
 
       <div className="mt-8 flex flex-wrap items-baseline gap-x-5 gap-y-2">
-        <h3 className="font-mono text-label text-muted uppercase">Off the clock</h3>
-        <InlineList mono={false} items={about.hobbies} />
+        <h3 className="text-body font-semibold">Off the clock</h3>
+        <InlineList size="body" items={about.hobbies} />
       </div>
     </Section>
   );

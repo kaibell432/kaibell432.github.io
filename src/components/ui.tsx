@@ -9,32 +9,32 @@ export function cn(...classes: (string | false | null | undefined)[]) {
 }
 
 const buttonCore =
-  'items-center justify-center gap-2 rounded-lg text-sm font-semibold whitespace-nowrap transition-colors duration-150 select-none active:translate-y-px';
+  'items-center justify-center gap-2 rounded-lg text-small font-semibold whitespace-nowrap transition-[color,background-color,border-color,translate] duration-150 ease-out-expo select-none active:translate-y-px';
 const buttonBase = cn('inline-flex h-11 px-5', buttonCore);
 
 export const button = {
   primary: cn(buttonBase, 'bg-accent text-on-accent hover:bg-accent-600'),
   /** Compact primary button. Sets no display, so callers choose it (e.g. `hidden md:inline-flex`). */
   primaryCompact: cn(buttonCore, 'h-9 px-4 bg-accent text-on-accent hover:bg-accent-600'),
-  ghostDark: cn(buttonBase, 'border border-on-main/20 text-on-main hover:border-on-main/40 hover:bg-on-main/5'),
   ghostLight: cn(buttonBase, 'border border-black/15 text-ink hover:border-black/30 hover:bg-black/[0.03]'),
 };
 
 /**
  * Plain inline list for stacks, coursework and hobbies, separated by small accent
- * squares (the site's marker) instead of boxed chips.
+ * squares (the site's marker) instead of boxed chips. `size` is small for stacks
+ * (metadata) and body for coursework and hobbies (content).
  */
 export function InlineList({
   items,
   label,
   tone = 'light',
-  mono = true,
+  size = 'small',
   className,
 }: {
   items: string[];
   label?: string;
   tone?: 'light' | 'dark';
-  mono?: boolean;
+  size?: 'small' | 'body';
   className?: string;
 }) {
   return (
@@ -42,8 +42,8 @@ export function InlineList({
       aria-label={label}
       className={cn(
         'flex flex-wrap items-center gap-x-2.5 gap-y-1.5',
-        mono ? 'font-mono text-xs' : 'text-base',
-        tone === 'dark' ? 'text-on-main-muted' : mono ? 'text-muted' : 'text-ink/90',
+        size === 'small' ? 'text-small' : 'text-body',
+        tone === 'dark' ? 'text-on-main-muted' : size === 'small' ? 'text-muted' : 'text-ink/90',
         className,
       )}
     >
@@ -59,8 +59,6 @@ export function InlineList({
 
 export function Section({
   id,
-  index,
-  label,
   title,
   intro,
   tone = 'light',
@@ -71,8 +69,6 @@ export function Section({
   children,
 }: {
   id: string;
-  index: string;
-  label: string;
   title: ReactNode;
   intro?: ReactNode;
   tone?: 'light' | 'dark';
@@ -114,29 +110,20 @@ export function Section({
             <h2
               ref={titleRef}
               id={`${id}-title`}
-              className="max-w-3xl min-w-0 text-3xl leading-[1.1] font-bold tracking-tight font-stretch-semi-expanded sm:text-4xl lg:text-5xl"
+              className="max-w-3xl min-w-0 text-heading font-bold text-balance font-stretch-semi-expanded"
             >
               {title}
             </h2>
-            {/* Map callout: a leader line runs from the heading out to the section's marker and name. */}
-            <p
-              aria-hidden
-              className={cn(
-                'flex min-w-36 flex-1 items-center gap-3 font-mono text-label uppercase',
-                tone === 'dark' ? 'text-accent-glow' : 'text-accent-ink',
-              )}
-            >
+            {/* Map leader: a line runs from the end of the heading to the section's marker. Decorative. */}
+            <span aria-hidden className="hidden min-w-24 flex-1 items-center gap-3 self-center sm:flex">
               <span className={cn('draw-x h-px flex-1', tone === 'dark' ? 'bg-on-main/25' : 'bg-ink/20')} />
               <span className="draw-dot size-1.5 shrink-0 bg-accent" style={{ '--draw-delay': '650ms' } as CSSProperties} />
-              <span className="shrink-0 whitespace-nowrap">
-                {index} · {label}
-              </span>
-            </p>
+            </span>
           </div>
           {intro ? (
             <p
               className={cn(
-                'mt-5 max-w-2xl text-lg leading-relaxed text-pretty',
+                'mt-5 max-w-[65ch] text-body text-pretty',
                 tone === 'dark' ? 'text-on-main-muted' : 'text-muted',
               )}
             >
@@ -151,7 +138,7 @@ export function Section({
 }
 
 export const tooltipPopup =
-  'rounded-md bg-main-950 px-2.5 py-1.5 font-mono text-label-sm text-on-main shadow-lg ring-1 ring-on-main/10 origin-[var(--transform-origin)] transition-[transform,opacity] duration-150 data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:scale-95 data-ending-style:opacity-0 data-instant:transition-none';
+  'rounded-md bg-main-950 px-2.5 py-1.5 text-small text-on-main shadow-lg ring-1 ring-on-main/10 origin-[var(--transform-origin)] transition-[transform,opacity] duration-150 data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:scale-95 data-ending-style:opacity-0 data-instant:transition-none';
 
 /** Icon-only link with an accessible name and a Base UI tooltip. */
 export function IconLink({
@@ -175,7 +162,7 @@ export function IconLink({
             aria-label={label}
             {...(external ? { target: '_blank', rel: 'noreferrer' } : {})}
             className={cn(
-              'grid size-11 place-items-center rounded-lg transition-colors',
+              'grid size-11 place-items-center rounded-lg transition-[color,background-color] duration-150',
               tone === 'dark'
                 ? 'text-on-main-muted hover:bg-on-main/10 hover:text-on-main'
                 : 'text-ink hover:bg-black/5',
@@ -204,13 +191,13 @@ export function Toaster() {
           <Toast.Root
             key={toast.id}
             toast={toast}
-            className="absolute right-0 bottom-0 w-full overflow-hidden rounded-xl bg-main-950 text-on-main shadow-2xl shadow-black/30 ring-1 ring-on-main/10 transition-[translate,opacity] duration-300 ease-out-expo data-ending-style:translate-y-3 data-ending-style:opacity-0 data-limited:opacity-0 data-starting-style:translate-y-3 data-starting-style:opacity-0"
+            className="absolute right-0 bottom-0 w-full overflow-hidden rounded-xl bg-main-950 text-on-main shadow-2xl shadow-black/30 ring-1 ring-on-main/10 transition-[translate,opacity] duration-200 ease-out-expo data-ending-style:translate-y-3 data-ending-style:opacity-0 data-limited:opacity-0 data-starting-style:translate-y-3 data-starting-style:opacity-0"
           >
             <Toast.Content className="flex items-start gap-3 p-4">
               <CheckIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-accent-glow" />
               <div className="min-w-0 flex-1">
-                <Toast.Title className="text-sm font-semibold" />
-                <Toast.Description className="mt-0.5 text-sm break-words text-on-main-muted" />
+                <Toast.Title className="text-small font-semibold" />
+                <Toast.Description className="mt-0.5 text-small break-words text-on-main-muted" />
               </div>
               <Toast.Close
                 aria-label="Dismiss"

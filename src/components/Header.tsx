@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
 import {
   Cross1Icon,
@@ -24,16 +24,33 @@ const NAV = [
 
 const NAV_IDS = NAV.map((item) => item.id);
 
+/** True once the page has scrolled off its very top. */
+function useScrolled() {
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const update = () => setScrolled(window.scrollY > 8);
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    return () => window.removeEventListener('scroll', update);
+  }, []);
+  return scrolled;
+}
+
 export function Header() {
   const active = useActiveSection(NAV_IDS);
+  const scrolled = useScrolled();
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    <header className="fixed inset-x-0 top-0 z-40 border-b border-on-main/10 bg-main/90 backdrop-blur-md">
+    // Borderless over the hero, which runs up behind it; once scrolled it gains its own surface and hairline.
+    <header
+      data-scrolled={scrolled || undefined}
+      className="fixed inset-x-0 top-0 z-40 border-b border-transparent transition-[background-color,border-color] duration-200 ease-out-expo data-scrolled:border-on-main/10 data-scrolled:bg-main/90 data-scrolled:backdrop-blur-md"
+    >
       <div className="container-site flex h-16 items-center justify-between gap-6">
         <a href="#top" className="flex items-center gap-2.5 rounded-md text-on-main" aria-label="Kai Bell, back to top">
           <Monogram />
-          <span className="text-base font-semibold tracking-tight font-stretch-semi-expanded">Kai Bell</span>
+          <span className="text-xl font-extrabold tracking-tight font-stretch-semi-expanded">Kai Bell</span>
         </a>
 
         <div className="flex items-center gap-1">
@@ -44,7 +61,7 @@ export function Header() {
                   <a
                     href={`#${item.id}`}
                     data-active={active === item.id || undefined}
-                    className="relative block rounded-md px-3 py-2 text-sm text-on-main-muted transition-colors after:absolute after:inset-x-3 after:-bottom-[14px] after:h-0.5 after:origin-left after:scale-x-0 after:bg-accent after:transition-transform after:duration-300 hover:text-on-main data-active:text-on-main data-active:after:scale-x-100"
+                    className="relative block rounded-md px-3 py-2 text-small text-on-main-muted transition-colors duration-150 after:absolute after:inset-x-3 after:-bottom-[14px] after:h-0.5 after:origin-left after:scale-x-0 after:bg-accent after:transition-transform after:duration-200 after:ease-out-expo hover:text-on-main data-active:text-on-main data-active:after:scale-x-100"
                   >
                     {item.label}
                   </a>
@@ -71,12 +88,10 @@ export function Header() {
               <HamburgerMenuIcon aria-hidden className="size-5" />
             </Dialog.Trigger>
             <Dialog.Portal>
-              <Dialog.Backdrop className="fixed inset-0 supports-[-webkit-touch-callout:none]:absolute bg-black/50 backdrop-blur-[2px] transition-opacity duration-300 data-ending-style:opacity-0 data-starting-style:opacity-0" />
-              <Dialog.Popup className="fixed inset-y-0 right-0 flex w-[min(20rem,86vw)] flex-col bg-main px-6 pt-4 pb-8 text-on-main shadow-2xl ring-1 ring-on-main/10 transition-transform duration-300 ease-out-expo data-ending-style:translate-x-full data-starting-style:translate-x-full">
+              <Dialog.Backdrop className="fixed inset-0 supports-[-webkit-touch-callout:none]:absolute bg-black/50 backdrop-blur-[2px] transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0" />
+              <Dialog.Popup className="fixed inset-y-0 right-0 flex w-[min(20rem,86vw)] flex-col bg-main px-6 pt-4 pb-8 text-on-main shadow-2xl ring-1 ring-on-main/10 transition-transform duration-240 ease-out-expo data-ending-style:translate-x-full data-starting-style:translate-x-full">
                 <div className="flex h-12 items-center justify-between">
-                  <Dialog.Title className="font-mono text-label text-on-main-subtle uppercase">
-                    Menu
-                  </Dialog.Title>
+                  <Dialog.Title className="text-small font-semibold text-on-main-subtle">Menu</Dialog.Title>
                   <Dialog.Close
                     aria-label="Close menu"
                     className="-mr-2 grid size-11 place-items-center rounded-lg hover:bg-on-main/10"
@@ -87,15 +102,14 @@ export function Header() {
 
                 <nav aria-label="Mobile" className="mt-6">
                   <ul className="space-y-1">
-                    {NAV.map((item, i) => (
+                    {NAV.map((item) => (
                       <li key={item.id}>
                         <a
                           href={`#${item.id}`}
                           onClick={() => setMenuOpen(false)}
                           data-active={active === item.id || undefined}
-                          className="flex items-baseline gap-4 rounded-lg px-2 py-3 text-2xl font-semibold font-stretch-semi-expanded hover:bg-on-main/5 data-active:text-accent"
+                          className="block rounded-lg px-2 py-3 text-heading font-semibold font-stretch-semi-expanded hover:bg-on-main/5 data-active:text-accent"
                         >
-                          <span className="font-mono text-xs font-normal text-on-main-subtle">0{i + 1}</span>
                           {item.label}
                         </a>
                       </li>

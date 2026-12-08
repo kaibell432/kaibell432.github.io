@@ -5,28 +5,30 @@ import { MAIN_HILL, ringPoint, setHeroView, sliceView, summit, useHeroView, view
 import { cn } from './ui';
 
 /**
- * The hero's survey traverse: the route up the hero's main hill. Every project is
- * a station on one dashed line; the oldest sits low on the slope and the route
- * switchbacks up across the contours to the newest at the summit. Each station
- * links down to its data sheet.
+ * The hero's survey traverse: the route up the hero's main hill, laid across the
+ * stage under the headline. Every project is a station on one dashed line; the
+ * oldest sits far down the western slope and the route switchbacks east across the
+ * contours to the newest at the summit, so reading left to right reads the climb.
+ * Each station links down to its data sheet.
  *
- * From 1360px (the `route` breakpoint) the stations are plotted on the topography itself: each is a point on
+ * From 1024px (the `route` breakpoint) the stations are plotted on the topography itself: each is a point on
  * one of the hill's contour rings (or its summit), mapped through the hero's shared
  * terrain view (`useFitHeroView`), the same one its TopoBackground draws, so the route
- * sits exactly on the terrain at any viewport size. Below it the same list runs down
- * a vertical dashed line, newest at the top.
+ * sits exactly on the terrain at any viewport size. Labels alternate above and below
+ * the line, on the outside of each switchback. Below the breakpoint the same list
+ * runs down a vertical dashed line, newest at the top.
  */
 
 /**
  * The climb, oldest first: contour level and angle (degrees, 90 = straight down
- * the page) for each station; the last is the summit. Angles alternate either
- * side of the fall line so the route switchbacks.
+ * the page, 180 = due west) for each station; the last is the summit. The stations
+ * are evenly spaced west to east and alternate high and low, so the route zigzags.
  */
 const CLIMB: (readonly [level: number, deg: number] | 'summit')[] = [
-  [11, 112],
-  [8, 92],
-  [6, 128],
-  [3, 84],
+  [13, 174],
+  [12, 160],
+  [7, 171],
+  [4, 143],
   'summit',
 ];
 
@@ -34,74 +36,84 @@ const CLIMB: (readonly [level: number, deg: number] | 'summit')[] = [
 const CLIMB_POINTS: Point[] = CLIMB.map((c) =>
   c === 'summit' ? summit(MAIN_HILL) : ringPoint(MAIN_HILL, c[0], (c[1] * Math.PI) / 180),
 );
-const ROUTE_TOP = Math.min(...CLIMB_POINTS.map((p) => p[1]));
-const ROUTE_BOTTOM = Math.max(...CLIMB_POINTS.map((p) => p[1]));
+const xs = CLIMB_POINTS.map((p) => p[0]);
+const ys = CLIMB_POINTS.map((p) => p[1]);
+const ROUTE = {
+  left: Math.min(...xs),
+  right: Math.max(...xs),
+  top: Math.min(...ys),
+  bottom: Math.max(...ys),
+};
 
-/** Room a station needs around its centre: the mark above, up to a two-line label below. */
-const ROOM_ABOVE = 16;
-const ROOM_BELOW = 72;
-/** Clearance under the fixed 64px header and above the facts strip. */
-const HEADER_CLEAR = 64 + 16;
-const FACTS_CLEAR = 16;
+/** Labels go above the stations that sit high on the zigzag (and the summit), below the low ones. */
+const SIDES: ('above' | 'below')[] = CLIMB_POINTS.map((p, c) => {
+  const near = [CLIMB_POINTS[c - 1], CLIMB_POINTS[c + 1]].filter(Boolean) as Point[];
+  return p[1] <= Math.min(...near.map((q) => q[1])) ? 'above' : 'below';
+});
+
+/** Room a station needs above and below its centre: half the mark, a gap and a two-line label. */
+const ROOM_Y = 96;
+/** Room either side of the route for a centred label (half a 12rem label plus a margin). */
+const ROOM_X = 112;
+/** Labels keep this far inside the hero's edges. */
+const EDGE = 12;
 
 /**
- * The hero's terrain view for a band of `w`×`h` whose open area runs from `top` to
- * `bottom` (px from the band's top). Normally this is exactly `xMidYMid slice`. When
- * the band is so wide that covering it would zoom the hill past that area (the
- * summit under the header, the lowest stations behind the facts strip), the zoom is
- * capped so the whole route fits, the extra width shows more terrain at the sides,
- * and the view is shifted only as far as the route needs.
+ * The hero's terrain view for a band of `w`×`h` whose stage runs from `top` to
+ * `bottom` (px from the band's top). The scale is the one that covers the band
+ * (as `xMidYMid slice` would), capped so the route and its labels fit the stage's
+ * height and the band's width; the view is then placed so the route sits centred
+ * in the stage. The backdrop, the traverse and About's seam all draw this view.
  */
 export function fitHeroView(w: number, h: number, top: number, bottom: number) {
-  const slice = sliceView(w, h);
-  const cover = w / slice.w;
-  const fit = (bottom - top - ROOM_ABOVE - ROOM_BELOW) / (ROUTE_BOTTOM - ROUTE_TOP);
-  const s = Math.max(0.1, Math.min(cover, fit));
-  const hi = ROUTE_TOP - (top + ROOM_ABOVE) / s; // highest the view's top edge may sit (summit clear of the header)
-  const lo = ROUTE_BOTTOM - (bottom - ROOM_BELOW) / s; // lowest (bottom station clear of the facts)
-  const centred = s === cover ? slice.y : (ROUTE_TOP + ROUTE_BOTTOM) / 2 - h / (2 * s);
-  return viewAt(w, h, s, Math.min(hi, Math.max(lo, centred)));
+  const cover = w / sliceView(w, h).w;
+  const fitY = (bottom - top - 2 * ROOM_Y) / (ROUTE.bottom - ROUTE.top);
+  const fitX = (w - 2 * ROOM_X) / (ROUTE.right - ROUTE.left);
+  const s = Math.max(0.2, Math.min(cover, fitY, fitX));
+  const routeMidX = (ROUTE.left + ROUTE.right) / 2;
+  const routeMidY = (ROUTE.top + ROUTE.bottom) / 2;
+  const view = viewAt(w, h, s, routeMidY - (top + bottom) / 2 / s);
+  return { ...view, x: routeMidX - w / (2 * s) };
 }
 
 /**
- * Keeps the shared hero view in step with the hero band: fitted to the route from the
- * `route` breakpoint, where the stations sit on the terrain, plain slice below it.
+ * Keeps the shared hero view in step with the hero band: fitted to the route's stage
+ * from the `route` breakpoint, where the stations sit on the terrain, plain slice below it.
  */
-export function useFitHeroView(bandRef: RefObject<HTMLElement | null>, factsRef: RefObject<HTMLElement | null>) {
+export function useFitHeroView(bandRef: RefObject<HTMLElement | null>, stageRef: RefObject<HTMLElement | null>) {
   useLayoutEffect(() => {
     const band = bandRef.current;
-    if (!band) return;
-    const wide = window.matchMedia('(width >= 85rem)');
+    const stage = stageRef.current;
+    if (!band || !stage) return;
+    const wide = window.matchMedia('(width >= 64rem)');
     const update = () => {
-      const { width: w, height: h } = band.getBoundingClientRect();
-      const facts = factsRef.current;
-      const bottom = facts ? facts.getBoundingClientRect().top - band.getBoundingClientRect().top - FACTS_CLEAR : h;
-      setHeroView(wide.matches ? fitHeroView(w, h, HEADER_CLEAR, bottom) : sliceView(w, h));
+      const b = band.getBoundingClientRect();
+      const st = stage.getBoundingClientRect();
+      setHeroView(
+        wide.matches ? fitHeroView(b.width, b.height, st.top - b.top, st.bottom - b.top) : sliceView(b.width, b.height),
+      );
     };
     update();
     const observer = new ResizeObserver(update);
     observer.observe(band);
-    if (factsRef.current) observer.observe(factsRef.current);
+    observer.observe(stage);
     wide.addEventListener('change', update);
     return () => {
       observer.disconnect();
       wide.removeEventListener('change', update);
     };
-  }, [bandRef, factsRef]);
+  }, [bandRef, stageRef]);
 }
 
 /** Projects are listed newest first; climb index 0 is the oldest. */
 const climbIndex = (i: number) => projects.length - 1 - i;
 
-/** Load-in timing, bottom to top: each leg draws, then the station it reaches appears. */
+/** Load-in timing, west to east: each leg draws, then the station it reaches appears. */
 const LEG_MS = 380;
 const START_MS = 420;
 const stationDelay = (climb: number) => START_MS + climb * LEG_MS;
 
-/** A label starts 23px from its station's centre (half the 22px mark plus the 12px gap) and keeps 8px clear of the edge. */
-const LABEL_OFFSET = 23 + 8;
-
-type Plotted = { x: number; y: number; side: 'left' | 'right' };
+type Plotted = { x: number; y: number; side: 'above' | 'below'; shift: number };
 
 /** Station positions in the list's own pixel space, re-measured whenever the hero resizes. */
 function usePlot() {
@@ -120,19 +132,18 @@ function usePlot() {
       // The hero's TopoBackground shows `view` across the band; map terrain units into the list's pixels.
       const s = b.width / view.w;
       const toList = ([x, y]: Point) => ({ x: (x - view.x) * s - (l.left - b.left), y: (y - view.y) * s - (l.top - b.top) });
-
-      const peak = toList(summit(MAIN_HILL));
-      const climb = CLIMB_POINTS.map(toList);
-      const rightEdge = b.right - l.left;
-      // Each label's real width (its text block), so the fit test matches what renders.
+      // Each label is centred on its station, then nudged so it stays inside the hero.
       const widths = [...list.querySelectorAll<HTMLElement>('[data-station-label]')].map((el) => el.offsetWidth);
-      const fitsRight = (c: number) => climb[c]!.x + LABEL_OFFSET + (widths[climbIndex(c)] ?? 0) <= rightEdge;
-      // Labels sit on the outside of each switchback, flipping left where they would leave the hero.
-      // The summit's label goes opposite the station just below it, so the two never stack.
-      const last = climb.length - 1;
-      const sides = climb.map((p, c): Plotted['side'] => (p.x < peak.x - 1 || !fitsRight(c) ? 'left' : 'right'));
-      sides[last] = sides[last - 1] === 'right' || !fitsRight(last) ? 'left' : 'right';
-      const points = projects.map((_, i) => ({ ...climb[climbIndex(i)]!, side: sides[climbIndex(i)]! }));
+      const points = projects.map((_, i) => {
+        const c = climbIndex(i);
+        const at = toList(CLIMB_POINTS[c]!);
+        const half = (widths[i] ?? 0) / 2;
+        const bandX = at.x + (l.left - b.left);
+        const lo = EDGE + half;
+        const hi = b.width - EDGE - half;
+        const shift = Math.min(hi, Math.max(lo, bandX)) - bandX;
+        return { ...at, side: SIDES[c]!, shift };
+      });
       setPlot({ points, w: l.width, h: l.height });
     };
 
@@ -157,8 +168,8 @@ export function Traverse() {
   const activeClimb = active === null ? null : climbIndex(active);
 
   return (
-    <nav aria-label="Projects" className="relative route:mx-auto route:w-full route:max-w-[600px]">
-      <ol ref={listRef} className="relative space-y-5 route:aspect-[6/5] route:space-y-0">
+    <nav aria-label="Projects" className="relative mx-auto w-full max-w-sm route:absolute route:inset-0 route:max-w-none">
+      <ol ref={listRef} className="relative space-y-5 route:size-full route:space-y-0">
         {/* Below route: the route runs straight up the list, drawing from the oldest station. */}
         <span
           aria-hidden
@@ -166,7 +177,7 @@ export function Traverse() {
           style={{ '--climb-delay': `${START_MS}ms`, '--climb-ms': `${LEG_MS * (projects.length - 1)}ms` } as CSSProperties}
         />
 
-        {/* route: the route on the terrain. Legs are dashed; each draws upward through a solid mask. */}
+        {/* route: the route on the terrain. Legs are dashed; each draws toward the summit through a solid mask. */}
         {plot ? (
           <svg
             aria-hidden
@@ -216,7 +227,7 @@ export function Traverse() {
 
         {projects.map((p, i) => {
           const at = plot?.points[i];
-          const left = at?.side === 'left';
+          const above = at?.side === 'above';
           const signal = p.kind === 'work';
           const delay = stationDelay(climbIndex(i));
           return (
@@ -226,6 +237,7 @@ export function Traverse() {
                 {
                   '--x': at ? `${at.x}px` : undefined,
                   '--y': at ? `${at.y}px` : undefined,
+                  '--shift': at ? `${at.shift}px` : undefined,
                   '--reveal-delay': `${delay}ms`,
                 } as CSSProperties
               }
@@ -237,29 +249,22 @@ export function Traverse() {
                 onMouseLeave={() => setActive(null)}
                 onFocus={() => setActive(i)}
                 onBlur={() => setActive(null)}
-                className={cn(
-                  'group flex items-start gap-3 rounded-md text-on-main route:w-max route:-translate-y-[11px]',
-                  left ? 'route:-translate-x-[calc(100%-11px)] route:flex-row-reverse route:text-right' : 'route:-translate-x-[11px]',
-                )}
+                className="group flex items-start gap-3 rounded-md text-on-main route:block route:focus-visible:outline-none"
               >
-                <StationMark signal={signal} active={active === i} className="pen-mark relative" />
-                {/* The label is as wide as its longest line (the station number line never wraps); titles wrap at 13rem. */}
-                <span data-station-label className="min-w-0 pt-px">
-                  <span
-                    className={cn(
-                      'block text-base leading-snug font-semibold text-balance font-stretch-semi-expanded decoration-accent decoration-2 underline-offset-4 group-hover:underline route:max-w-52 route:text-lg',
-                      left && 'route:ml-auto',
-                    )}
-                  >
+                {/* route: the mark is centred on the station; the label sits 21px (half the mark plus a 10px gap) above or below it, nudged inside the hero. */}
+                <StationMark signal={signal} active={active === i} className="pen-mark relative route:absolute route:-top-[11px] route:-left-[11px]" />
+                <span
+                  data-station-label
+                  className={cn(
+                    'min-w-0 pt-px route:absolute route:left-(--shift) route:w-max route:max-w-48 route:-translate-x-1/2 route:rounded-md route:pt-0 route:text-center route:outline-offset-4 route:group-focus-visible:outline-2 route:group-focus-visible:outline-accent',
+                    above ? 'route:bottom-[21px]' : 'route:top-[21px]',
+                  )}
+                >
+                  <span className="block text-body leading-snug font-semibold text-balance font-stretch-semi-expanded decoration-accent decoration-2 underline-offset-4 group-hover:underline">
                     {p.title}
                   </span>
-                  <span
-                    className={cn(
-                      'mt-1 block font-mono text-label-sm uppercase route:whitespace-nowrap',
-                      signal ? 'text-accent-glow' : 'text-on-main-subtle',
-                    )}
-                  >
-                    03.{i + 1} · {p.context}
+                  <span className={cn('mt-1 block text-small route:whitespace-nowrap', signal ? 'text-accent-glow' : 'text-on-main-subtle')}>
+                    {p.context}
                   </span>
                 </span>
               </a>
