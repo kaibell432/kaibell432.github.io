@@ -9,9 +9,10 @@ export function About() {
 
   return (
     <Section id="about" title={about.title} edge="start" seam={<TerrainSeam band="hero" edge="top" />}>
-      {/* Portrait centred beside the story; the key facts close the story as a two-column list. */}
-      <div className="grid items-center gap-14 lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-20">
-        <Portrait className="mx-auto size-52 sm:size-60 lg:mx-0 lg:ml-8 lg:size-64" />
+      {/* The story keeps its 65ch measure on the right; the portrait's column takes the spare width and the
+          portrait grows with the viewport, so the band fills edge to edge on wide screens. */}
+      <div className="grid items-center gap-14 lg:grid-cols-[minmax(16rem,1fr)_minmax(0,65ch)] lg:gap-16">
+        <Portrait className="mx-auto size-52 sm:size-60 lg:size-[clamp(16rem,21vw,26rem)]" />
         <div className="max-w-[65ch]">
           <div className="space-y-6 text-body text-pretty text-ink/90">
             {about.paragraphs.map((p) => (
