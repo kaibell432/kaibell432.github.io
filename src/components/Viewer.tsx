@@ -42,19 +42,19 @@ export function ViewerLink({
       </a>
       <Dialog.Root open={open} onOpenChange={setOpen}>
         <Dialog.Portal>
-          <Dialog.Backdrop className="fixed inset-0 supports-[-webkit-touch-callout:none]:absolute bg-main-950/70 backdrop-blur-[2px] transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0" />
+          <Dialog.Backdrop className="fixed inset-0 supports-[-webkit-touch-callout:none]:absolute bg-chassis/80 transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0" />
           {/* Sized to the page's content width: 70% of the viewport from 1024px. */}
-          <Dialog.Popup className="fixed inset-x-3 top-3 bottom-3 flex flex-col overflow-hidden rounded-xl bg-white text-ink shadow-2xl ring-1 ring-black/10 transition-[translate,opacity] duration-240 ease-out-expo data-ending-style:translate-y-4 data-ending-style:opacity-0 data-starting-style:translate-y-4 data-starting-style:opacity-0 sm:inset-x-6 sm:top-6 sm:bottom-6 lg:inset-x-[15%] lg:top-8 lg:bottom-8">
-            <header className="flex items-center gap-3 border-b border-black/[0.08] py-2.5 pr-2.5 pl-5">
-              <FileTextIcon aria-hidden className="size-4 shrink-0 text-accent-ink" />
-              <Dialog.Title className="min-w-0 flex-1 truncate text-body font-semibold font-stretch-semi-expanded">
+          <Dialog.Popup className="fixed inset-x-3 top-3 bottom-3 flex flex-col overflow-hidden border-2 border-ink bg-bone text-ink transition-[translate,opacity] duration-300 ease-out-expo data-ending-style:translate-y-4 data-ending-style:opacity-0 data-starting-style:translate-y-4 data-starting-style:opacity-0 sm:inset-x-6 sm:top-6 sm:bottom-6 lg:inset-x-[15%] lg:top-8 lg:bottom-8">
+            <header className="flex items-center gap-3 border-b-2 border-ink py-2 pr-2 pl-5">
+              <FileTextIcon aria-hidden className="size-4 shrink-0" />
+              <Dialog.Title className="min-w-0 flex-1 truncate font-wide font-extrabold uppercase">
                 {item.title}
               </Dialog.Title>
               <a
                 href={item.src}
                 target="_blank"
                 rel="noreferrer"
-                className="hidden h-9 items-center gap-1.5 rounded-lg px-3 text-small font-medium text-muted transition-colors duration-150 hover:bg-black/5 hover:text-ink sm:inline-flex"
+                className="hidden h-9 items-center gap-1.5 px-3 stamp text-ink-muted hover:text-ink sm:inline-flex"
               >
                 Open in new tab
                 <ArrowTopRightIcon aria-hidden />
@@ -63,13 +63,13 @@ export function ViewerLink({
                 href={item.src}
                 download
                 aria-label={`Download ${item.title}`}
-                className="grid size-10 place-items-center rounded-lg text-muted hover:bg-black/5 hover:text-ink"
+                className="grid size-10 place-items-center text-ink-muted hover:text-signal"
               >
                 <DownloadIcon aria-hidden />
               </a>
               <Dialog.Close
                 aria-label="Close"
-                className="grid size-10 place-items-center rounded-lg text-muted hover:bg-black/5 hover:text-ink"
+                className="grid size-10 place-items-center text-ink-muted hover:text-signal"
               >
                 <Cross1Icon aria-hidden />
               </Dialog.Close>
@@ -96,20 +96,20 @@ function ViewerBody({ item }: { item: Viewable }) {
   const inline = useInlinePdf();
 
   if (inline) {
-    return <iframe src={`${item.src}#view=FitH&navpanes=0`} title={item.title} className="min-h-0 w-full flex-1 bg-paper" />;
+    return <iframe src={`${item.src}#view=FitH&navpanes=0`} title={item.title} className="min-h-0 w-full flex-1 bg-bone-2" />;
   }
 
   return (
-    <div className="grid flex-1 place-items-center bg-paper p-6 text-center">
+    <div className="grid flex-1 place-items-center bg-bone-2 p-6 text-center">
       <div className="max-w-xs">
-        <FileTextIcon aria-hidden className="mx-auto size-8 text-accent-ink" />
-        <p className="mt-4 text-body text-muted">This device opens PDFs in its own viewer.</p>
+        <FileTextIcon aria-hidden className="mx-auto size-8" />
+        <p className="mt-4 text-ink-muted">This device opens PDFs in its own viewer.</p>
         <div className="mt-6 flex flex-col gap-3">
-          <a href={item.src} target="_blank" rel="noreferrer" className={cn(button.primary, 'w-full')}>
+          <a href={item.src} target="_blank" rel="noreferrer" className={cn(button.primaryOnBone, 'w-full')}>
             Open PDF
             <ArrowTopRightIcon aria-hidden />
           </a>
-          <a href={item.src} download className={cn(button.ghostLight, 'w-full')}>
+          <a href={item.src} download className={cn(button.ghostBone, 'w-full')}>
             <DownloadIcon aria-hidden />
             Download
           </a>

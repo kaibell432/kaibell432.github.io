@@ -1,77 +1,56 @@
-import { FileTextIcon } from '@radix-ui/react-icons';
-import { about, facts, profile } from '../content';
-import { ViewerLink } from './Viewer';
+import type { CSSProperties } from 'react';
+import { about } from '../content';
+import { useReveal } from '../hooks';
 import { Portrait } from './Portrait';
-import { TerrainSeam } from './TopoBackground';
-import { button, cn, InlineList, Section } from './ui';
+import { TopoBackground } from './TopoBackground';
+import { InlineList, Section } from './ui';
 
 export function About() {
+  const focusRef = useReveal<HTMLUListElement>();
+
   return (
-    <Section id="about" title={about.title} edge="start" seam={<TerrainSeam band="hero" edge="top" />}>
-      {/* An identity row first: a small portrait beside the key facts, like the header of a field card. */}
-      <div className="flex flex-col items-center gap-10 sm:flex-row sm:items-center lg:gap-14">
-        <Portrait className="size-36 shrink-0 sm:ml-7 lg:size-40" />
-        <dl className="grid w-full gap-x-10 gap-y-5 min-[480px]:grid-cols-2 2xl:grid-cols-4">
-          {facts.map((fact) => (
-            <div key={fact.label} className="border-t border-black/[0.08] pt-3">
-              <dt className="flex items-center gap-2 text-small text-muted">
-                <fact.icon aria-hidden className="size-3.5 shrink-0 text-accent-ink" />
-                {fact.label}
-              </dt>
-              <dd className="mt-1 text-body font-semibold text-pretty">{fact.value}</dd>
-            </div>
-          ))}
-        </dl>
+    <Section
+      id="about"
+      label="About"
+      title={about.title}
+      tone="bone"
+      backdrop={
+        <>
+          <div aria-hidden className="deco survey pointer-events-none absolute inset-0" />
+          <TopoBackground terrain="about" tone="bone" />
+        </>
+      }
+    >
+      <div className="grid grid-cols-1 gap-12 lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-x-8">
+        <div aria-hidden className="hidden lg:block" />
+        <div className="grid grid-cols-1 items-start gap-12 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] lg:gap-14 xl:grid-cols-[18rem_minmax(0,1fr)]">
+          <Portrait className="mx-3 max-w-72 md:mx-3" />
+          <div className="max-w-[65ch] space-y-5 text-[1.0625rem] leading-relaxed text-pretty">
+            {about.paragraphs.map((p) => (
+              <p key={p.slice(0, 24)}>{p}</p>
+            ))}
+          </div>
+        </div>
       </div>
 
-      {/* Then a two-by-two grid: the story (65ch) beside the focus areas, and under them the hobbies beside the
-          résumé prompt, so both bottom dividers line up. From 1780px the focus column is wide enough (36rem+) to
-          pair the focus areas up, and their rows stretch to the story's height. */}
-      <div className="mt-14 grid gap-10 lg:mt-16 lg:grid-cols-[minmax(0,65ch)_minmax(18rem,1fr)] lg:gap-x-16">
-        <div className="space-y-6 text-body text-pretty text-ink/90">
-          {about.paragraphs.map((p) => (
-            <p key={p.slice(0, 24)}>{p}</p>
-          ))}
-        </div>
+      {/* Focus areas as ruled rows: the term in the margin, the statement beside it. */}
+      <dl ref={focusRef} aria-label="Focus areas" className="reveal mt-16 border-t-2 border-ink lg:mt-20">
+        {about.focus.map(({ title, body }, i) => (
+          <div
+            key={title}
+            style={{ '--d': `${i * 90}ms` } as CSSProperties}
+            className="rise grid grid-cols-1 gap-x-8 gap-y-1 border-b border-ink/30 py-4 lg:grid-cols-[12rem_minmax(0,1fr)]"
+          >
+            <dt className="font-display text-base leading-tight font-extrabold [font-stretch:125%]">{title}</dt>
+            <dd className="max-w-3xl leading-relaxed text-pretty text-ink-muted">{body}</dd>
+          </div>
+        ))}
+      </dl>
 
-        <ul className="grid gap-x-10 min-[1780px]:auto-rows-fr min-[1780px]:grid-cols-2">
-          {about.focus.map(({ icon: Icon, title, body }) => (
-            <li key={title} className="flex gap-4 border-t border-black/[0.08] py-5">
-              <Icon aria-hidden className="mt-1 size-5 shrink-0 text-accent-ink" />
-              <div>
-                <h3 className="text-body font-semibold">{title}</h3>
-                <p className="mt-1 text-body text-pretty text-muted">{body}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
-
-        <Hobbies />
-        <ResumePrompt />
+      <div className="mt-6 flex flex-wrap items-baseline gap-x-5 gap-y-2">
+        <h3 className="stamp text-ink-muted">Off the clock</h3>
+        <InlineList mono={false} items={about.hobbies} />
       </div>
     </Section>
-  );
-}
-
-function Hobbies({ className }: { className?: string }) {
-  return (
-    <div className={cn('border-t border-black/[0.08] pt-5', className)}>
-      <h3 className="text-body font-semibold">Off the clock</h3>
-      <InlineList size="body" items={about.hobbies} className="mt-1" />
-    </div>
-  );
-}
-
-/** The section's one action. It closes the focus column on wide screens, where the paired focus areas leave room under them. */
-function ResumePrompt({ className }: { className?: string }) {
-  if (!profile.resumeUrl) return null;
-  return (
-    <div className={cn('flex flex-wrap items-center justify-between gap-x-8 gap-y-4 border-t border-black/[0.08] pt-5', className)}>
-      <p className="text-body text-muted">The full history, with dates, is in my résumé.</p>
-      <ViewerLink item={{ kind: 'pdf', title: 'Résumé', src: profile.resumeUrl }} className={button.primary}>
-        <FileTextIcon aria-hidden />
-        Résumé
-      </ViewerLink>
-    </div>
   );
 }

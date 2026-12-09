@@ -19,7 +19,7 @@ export function App() {
       <Toast.Provider limit={1}>
         <a
           href="#main"
-          className="fixed top-3 left-3 z-50 -translate-y-20 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-on-accent transition-transform focus:translate-y-0"
+          className="fixed top-3 left-3 z-50 -translate-y-20 bg-signal px-4 py-2 stamp text-on-signal transition-transform focus:translate-y-0"
         >
           Skip to content
         </a>
