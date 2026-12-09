@@ -1,7 +1,9 @@
 /*
- * Every colour is OKLCH: lightness as a percentage, chroma, hue in degrees. Values
- * outside sRGB need an sRGB fallback under @media (color-gamut: p3); Globe.tsx reads
- * these through the browser, so any CSS colour works there too.
+ * Every colour is OKLCH: lightness as a percentage, chroma, hue in degrees. The
+ * values here are all inside sRGB, so they are what every screen gets by default.
+ * The brand colours go past sRGB on wide-gamut (P3) screens: those values are in
+ * the @media (color-gamut: p3) block below, at the same lightness and hue with the
+ * full chroma. Globe.tsx reads these through the browser, so any CSS colour works.
  *
  * The Data Plate world: a warm charcoal chassis, raw concrete-grey plates, one
  * ultramarine signal burning out to ember, and Kai's red star. Roles, not hues:
@@ -24,18 +26,20 @@
   --color-ink-muted: oklch(38.59% 0.0084 97.54); /* Dark taupe grey */
 
   /* The gradient's warm end. */
-  --color-ember: oklch(65.25% 0.1706 42.70); /* Burnt orange */
+  --color-ember: oklch(64.84% 0.2168 32.58); /* Vermilion */
 
   /* Signal: the action, current or KBR work, and the globe's route. Codes nothing else. */
-  --color-signal: oklch(48.59% 0.2902 268.59); /* Ultramarine */
-  --color-signal-hi: oklch(52.99% 0.2626 272.88); /* Bright ultramarine */
-  --color-signal-ink: oklch(70.46% 0.1574 279.96); /* Periwinkle */
-  /* The signal as text on the grey (bone) surfaces, where --color-signal falls short of 4.5:1. */
-  --color-signal-text: oklch(41.53% 0.2498 268.40); /* Deep ultramarine */
+  --color-signal: oklch(48.59% 0.2653 263.65); /* Ultramarine */
+  --color-signal-hi: oklch(52.99% 0.2611 267.94); /* Bright ultramarine */
+  --color-signal-ink: oklch(70.46% 0.1549 275.02); /* Periwinkle */
+  /* The variants keep their old offsets from the signal: hi is lighter for hover, ink is
+     the signal as text on charcoal, text is the signal as text on the grey (bone)
+     surfaces, where --color-signal falls short of 4.5:1. All pass 4.5:1 in both gamuts. */
+  --color-signal-text: oklch(41.53% 0.2213 263.46); /* Deep ultramarine */
   --color-on-signal: oklch(100.00% 0 0); /* White */
 
   /* Kai's mark. The only red on the page. */
-  --color-star: oklch(64.17% 0.2443 29.75); /* Scarlet */
+  --color-star: oklch(63.83% 0.2481 20.75); /* Scarlet */
 
   /* The globe: its glow (read by Globe.tsx) and its sphere as cobe renders it, which the
      local chart takes as its ground so the two read as one surface. Land dots are bone grey. */
@@ -53,4 +57,16 @@
 
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-snap: cubic-bezier(0.7, 0, 0.2, 1);
+}
+
+/* Wide-gamut (P3) screens: the brand colours at full chroma. Vermilion fits in sRGB,
+   so it has no entry here. */
+@media (color-gamut: p3) {
+  :root {
+    --color-signal: oklch(48.59% 0.309 263.65);
+    --color-signal-hi: oklch(52.99% 0.2794 267.94);
+    --color-signal-ink: oklch(70.46% 0.1676 275.02);
+    --color-signal-text: oklch(41.53% 0.266 263.46);
+    --color-star: oklch(63.83% 0.2894 20.75);
+  }
 }
