@@ -9,38 +9,38 @@
  */
 @theme {
   /* Chassis: warm charcoal. */
-  --color-chassis: oklch(18.18% 0.0081 95.49);
-  --color-chassis-2: oklch(21.39% 0.0100 88.80);
-  --color-chassis-3: oklch(25.59% 0.0130 93.91);
-  --color-on-chassis: oklch(91.77% 0.0054 106.50);
-  --color-on-chassis-muted: oklch(72.74% 0.0086 98.93);
-  --color-on-chassis-subtle: oklch(62.91% 0.0089 98.96);
+  --color-chassis: oklch(18.18% 0.0081 95.49); /* Charcoal */
+  --color-chassis-2: oklch(21.39% 0.0100 88.80); /* Soft charcoal */
+  --color-chassis-3: oklch(25.59% 0.0130 93.91); /* Graphite */
+  --color-on-chassis: oklch(91.77% 0.0054 106.50); /* Off-white */
+  --color-on-chassis-muted: oklch(72.74% 0.0086 98.93); /* Warm grey */
+  --color-on-chassis-subtle: oklch(62.91% 0.0089 98.96); /* Stone grey */
 
   /* Bone: the plates and light sections, in raw concrete grey (no cream). */
-  --color-bone: oklch(83.84% 0.0070 97.37);
-  --color-bone-2: oklch(80.06% 0.0084 98.91);
-  --color-bone-3: oklch(74.96% 0.0099 100.04);
-  --color-ink: oklch(18.14% 0.0040 106.79);
-  --color-ink-muted: oklch(38.59% 0.0084 97.54);
+  --color-bone: oklch(83.84% 0.0070 97.37); /* Concrete grey */
+  --color-bone-2: oklch(80.06% 0.0084 98.91); /* Pebble grey */
+  --color-bone-3: oklch(74.96% 0.0099 100.04); /* Ash grey */
+  --color-ink: oklch(18.14% 0.0040 106.79); /* Ink black */
+  --color-ink-muted: oklch(38.59% 0.0084 97.54); /* Dark taupe grey */
 
   /* The gradient's warm end. */
-  --color-ember: oklch(65.25% 0.1706 42.70);
+  --color-ember: oklch(65.25% 0.1706 42.70); /* Burnt orange */
 
   /* Signal: the action, current or KBR work, and the globe's route. Codes nothing else. */
-  --color-signal: oklch(48.59% 0.2902 268.59);
-  --color-signal-hi: oklch(52.99% 0.2626 272.88);
-  --color-signal-ink: oklch(70.46% 0.1574 279.96);
+  --color-signal: oklch(48.59% 0.2902 268.59); /* Ultramarine */
+  --color-signal-hi: oklch(52.99% 0.2626 272.88); /* Bright ultramarine */
+  --color-signal-ink: oklch(70.46% 0.1574 279.96); /* Periwinkle */
   /* The signal as text on the grey (bone) surfaces, where --color-signal falls short of 4.5:1. */
-  --color-signal-text: oklch(41.53% 0.2498 268.40);
-  --color-on-signal: oklch(100.00% 0 0);
+  --color-signal-text: oklch(41.53% 0.2498 268.40); /* Deep ultramarine */
+  --color-on-signal: oklch(100.00% 0 0); /* White */
 
   /* Kai's mark. The only red on the page. */
-  --color-star: oklch(64.17% 0.2443 29.75);
+  --color-star: oklch(64.17% 0.2443 29.75); /* Scarlet */
 
   /* The globe: its glow (read by Globe.tsx) and its sphere as cobe renders it, which the
      local chart takes as its ground so the two read as one surface. Land dots are bone grey. */
-  --color-globe-glow: oklch(18.18% 0.0081 95.49);
-  --color-globe-sphere: oklch(11.61% 0.0044 70.64);
+  --color-globe-glow: oklch(18.18% 0.0081 95.49); /* Charcoal */
+  --color-globe-sphere: oklch(11.61% 0.0044 70.64); /* Near black */
 
   --font-display: 'Anybody Variable', ui-sans-serif, system-ui, sans-serif;
   --font-sans: 'Public Sans Variable', ui-sans-serif, system-ui, sans-serif;
