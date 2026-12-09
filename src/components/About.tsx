@@ -1,36 +1,54 @@
+import type { CSSProperties } from 'react';
 import { about } from '../content';
-import { SURVEY_MARGIN, useReveal } from '../hooks';
+import { useReveal } from '../hooks';
 import { Portrait } from './Portrait';
-import { TerrainSeam } from './TopoBackground';
+import { TopoBackground } from './TopoBackground';
 import { InlineList, Section } from './ui';
 
 export function About() {
-  const focusRef = useReveal<HTMLUListElement>(SURVEY_MARGIN);
+  const focusRef = useReveal<HTMLUListElement>();
 
   return (
-    <Section id="about" index="01" label="About" title={about.title} edge="start" seam={<TerrainSeam band="hero" edge="top" />}>
-      {/* Portrait beside the story, then the focus areas as an even strip across the full width. */}
-      <div className="grid items-center gap-14 lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-20">
-        <Portrait className="mx-auto size-52 sm:size-60 lg:mx-0 lg:ml-8 lg:size-64" />
-        <div className="max-w-3xl space-y-6 text-lg leading-relaxed text-pretty text-ink/90">
-          {about.paragraphs.map((p) => (
-            <p key={p.slice(0, 24)}>{p}</p>
-          ))}
+    <Section
+      id="about"
+      label="About"
+      title={about.title}
+      tone="bone"
+      backdrop={
+        <>
+          <div aria-hidden className="deco survey pointer-events-none absolute inset-0" />
+          <TopoBackground terrain="about" tone="bone" />
+        </>
+      }
+    >
+      <div className="grid grid-cols-1 gap-12 lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-x-8">
+        <div aria-hidden className="hidden lg:block" />
+        <div className="grid grid-cols-1 items-start gap-12 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] lg:gap-14 xl:grid-cols-[18rem_minmax(0,1fr)]">
+          <Portrait className="mx-3 max-w-72 md:mx-3" />
+          <div className="max-w-[65ch] space-y-5 text-[1.0625rem] leading-relaxed text-pretty">
+            {about.paragraphs.map((p) => (
+              <p key={p.slice(0, 24)}>{p}</p>
+            ))}
+          </div>
         </div>
       </div>
 
-      <ul ref={focusRef} className="survey-cols survey-cols-1 reveal mt-16 grid rounded-xl bg-white ring-1 ring-black/[0.08] sm:grid-cols-2 sm:survey-cols-2 lg:mt-20 lg:grid-cols-4 lg:survey-cols-4">
-        {about.focus.map(({ icon: Icon, title, body }) => (
-          <li key={title} className="p-6">
-            <Icon aria-hidden className="size-5 text-accent-ink" />
-            <h3 className="mt-4 font-semibold">{title}</h3>
-            <p className="mt-1.5 text-sm leading-relaxed text-pretty text-muted">{body}</p>
-          </li>
+      {/* Focus areas as ruled rows: the term in the margin, the statement beside it. */}
+      <dl ref={focusRef} aria-label="Focus areas" className="reveal mt-16 border-t-2 border-ink lg:mt-20">
+        {about.focus.map(({ title, body }, i) => (
+          <div
+            key={title}
+            style={{ '--d': `${i * 90}ms` } as CSSProperties}
+            className="rise grid grid-cols-1 gap-x-8 gap-y-1 border-b border-ink/30 py-4 lg:grid-cols-[12rem_minmax(0,1fr)]"
+          >
+            <dt className="font-display text-base leading-tight font-extrabold [font-stretch:125%]">{title}</dt>
+            <dd className="max-w-3xl leading-relaxed text-pretty text-ink-muted">{body}</dd>
+          </div>
         ))}
-      </ul>
+      </dl>
 
-      <div className="mt-8 flex flex-wrap items-baseline gap-x-5 gap-y-2">
-        <h3 className="font-mono text-label text-muted uppercase">Off the clock</h3>
+      <div className="mt-6 flex flex-wrap items-baseline gap-x-5 gap-y-2">
+        <h3 className="stamp text-ink-muted">Off the clock</h3>
         <InlineList mono={false} items={about.hobbies} />
       </div>
     </Section>

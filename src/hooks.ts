@@ -62,12 +62,29 @@ export function useActiveSection(ids: readonly string[]) {
   return active;
 }
 
-/** Survey-column strips draw once they are a quarter of the way up the screen, so the draw is seen. */
-export const SURVEY_MARGIN = '0px 0px -25% 0px';
+/**
+ * Reveal elements wait for the visitor's first scroll before they hide: until
+ * then everything is visible (print, crawlers, full-page captures, no-JS). On the
+ * first scroll, each reveal still below the fold is armed (hidden, off screen, so
+ * nobody sees it go) and plays when it enters the viewport.
+ */
+const pending = new Set<HTMLElement>();
+let armedOnce = false;
+
+function armBelowFold() {
+  if (armedOnce) return;
+  armedOnce = true;
+  window.removeEventListener('scroll', armBelowFold);
+  for (const el of pending) {
+    if (el.getBoundingClientRect().top > window.innerHeight) el.dataset.armed = '';
+    else el.dataset.shown = '';
+  }
+}
 
 /**
- * Adds `data-shown` to the element the first time it scrolls into view. Pass
- * `rootMargin` to wait until it is further into view (e.g. SURVEY_MARGIN).
+ * Adds `data-shown` to the element the first time it scrolls into view (see
+ * above for when it is allowed to hide first). Pass `rootMargin` to wait until it
+ * is further into view.
  */
 export function useReveal<T extends HTMLElement>(rootMargin = '0px 0px -8% 0px') {
   const ref = useRef<T>(null);
@@ -79,78 +96,24 @@ export function useReveal<T extends HTMLElement>(rootMargin = '0px 0px -8% 0px')
       el.dataset.shown = '';
       return;
     }
+    pending.add(el);
+    if (!armedOnce) window.addEventListener('scroll', armBelowFold, { passive: true });
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry?.isIntersecting) {
           el.dataset.shown = '';
+          pending.delete(el);
           observer.disconnect();
         }
       },
       { rootMargin },
     );
     observer.observe(el);
-    return () => observer.disconnect();
-  }, [rootMargin]);
-
-  return ref;
-}
-
-/**
- * Shrinks a wrapping block to its widest rendered line. A wrapped heading
- * otherwise keeps the full available width, leaving a gap before whatever
- * follows it on the row (here, the section callout's leader line).
- * Use with greedy wrapping: lines that fit the old width still fit the new one.
- */
-export function useShrinkWrap<T extends HTMLElement>() {
-  const ref = useRef<T>(null);
-
-  useEffect(() => {
-    const el = ref.current;
-    const row = el?.parentElement;
-    if (!el || !row || !('ResizeObserver' in window)) return;
-
-    const fit = () => {
-      el.style.width = '';
-      const range = document.createRange();
-      range.selectNodeContents(el);
-      const left = el.getBoundingClientRect().left;
-      let right = left;
-      for (const rect of range.getClientRects()) right = Math.max(right, rect.right);
-      if (right > left) el.style.width = `${Math.ceil(right - left) + 1}px`;
-    };
-
-    fit();
-    const observer = new ResizeObserver(fit);
-    observer.observe(row);
-    void document.fonts?.ready.then(fit);
-    return () => observer.disconnect();
-  }, []);
-
-  return ref;
-}
-
-/**
- * Publishes the element's height as a CSS custom property on the root
- * (e.g. `--hero-h`), so a neighbouring section can lay its `TerrainSeam`
- * out on this band's exact box.
- */
-export function useHeightVar<T extends HTMLElement>(name: string) {
-  const ref = useRef<T>(null);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || !('ResizeObserver' in window)) return;
-    const root = document.documentElement;
-    const observer = new ResizeObserver(([entry]) => {
-      const h = entry?.borderBoxSize?.[0]?.blockSize ?? el.offsetHeight;
-      root.style.setProperty(name, `${Math.round(h)}px`);
-    });
-    observer.observe(el);
     return () => {
+      pending.delete(el);
       observer.disconnect();
-      root.style.removeProperty(name);
     };
-  }, [name]);
+  }, [rootMargin]);
 
   return ref;
 }
@@ -180,4 +143,88 @@ export function useCollapsedHeight<T extends HTMLElement>() {
   }, []);
 
   return [ref, height] as const;
+}
+
+/**
+ * Scroll progress through a tall element, 0 when its top meets the viewport top
+ * and 1 when its bottom meets the viewport bottom. Written to `--p` on the element
+ * (for CSS) and to the returned ref (for canvas work), once per frame at most.
+ */
+export function useScrollProgress<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  const progress = useRef(0);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let raf = 0;
+    const measure = () => {
+      raf = 0;
+      const r = el.getBoundingClientRect();
+      const travel = r.height - window.innerHeight;
+      const p = travel > 0 ? Math.min(Math.max(-r.top / travel, 0), 1) : 0;
+      progress.current = p;
+      el.style.setProperty('--p', p.toFixed(4));
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(measure);
+    };
+    measure();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, []);
+
+  return [ref, progress] as const;
+}
+
+/**
+ * Scroll progress of an element through the viewport, 0 to 1, for screens where
+ * `media` matches: 0 while its centre is below 80% of the viewport height, 1 once it
+ * reaches 20%. Writes `--p` on the element (overriding any inherited one) and to the
+ * returned ref; where `media` does not match it clears both, so an ancestor's `--p`
+ * shows through.
+ */
+export function useViewportProgress<T extends HTMLElement>(media: string) {
+  const ref = useRef<T>(null);
+  const progress = useRef(0);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const mq = window.matchMedia(media);
+    let raf = 0;
+    const measure = () => {
+      raf = 0;
+      if (!mq.matches) {
+        progress.current = 0;
+        el.style.removeProperty('--p');
+        return;
+      }
+      const r = el.getBoundingClientRect();
+      const vh = window.innerHeight;
+      const p = Math.min(Math.max((vh * 0.8 - (r.top + r.height / 2)) / (vh * 0.6), 0), 1);
+      progress.current = p;
+      el.style.setProperty('--p', p.toFixed(4));
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(measure);
+    };
+    measure();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    mq.addEventListener('change', onScroll);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      mq.removeEventListener('change', onScroll);
+    };
+  }, [media]);
+
+  return [ref, progress] as const;
 }

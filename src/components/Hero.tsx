@@ -1,114 +1,216 @@
-import type { CSSProperties } from 'react';
-import {
-  ArrowRightIcon,
-  EnvelopeClosedIcon,
-  FileTextIcon,
-  GitHubLogoIcon,
-  LinkedInLogoIcon,
-} from '@radix-ui/react-icons';
-import { facts, profile } from '../content';
-import { SURVEY_MARGIN, useHeightVar, useReveal } from '../hooks';
+import { useCallback, useState, type CSSProperties, type ReactNode } from 'react';
+import { ArrowDownIcon, EnvelopeClosedIcon, FileTextIcon, GitHubLogoIcon, LinkedInLogoIcon } from '@radix-ui/react-icons';
+import { facts, profile, projects } from '../content';
+import { useScrollProgress, useViewportProgress } from '../hooks';
+import { FixChart } from './FixChart';
+import { Globe } from './Globe';
 import { TopoBackground } from './TopoBackground';
 import { ViewerLink } from './Viewer';
-import { Traverse } from './Traverse';
 import { button, cn, IconLink } from './ui';
 
-const delay = (ms: number) => ({ '--reveal-delay': `${ms}ms` }) as CSSProperties;
+const d = (ms: number) => ({ '--d': `${ms}ms` }) as CSSProperties;
 
+/**
+ * The hero is a pinned stage (on wide screens with motion allowed): the section is
+ * taller than the viewport and the stage sticks while you scroll through it. That
+ * scroll is the descent: the globe zooms in on the DC fix and dissolves into the
+ * local chart of Kai's three fixes, the route draws, the contours drift apart, and
+ * the plate eases up. Below lg, or with reduced
+ * motion, it is an ordinary band.
+ */
 export function Hero() {
-  const ref = useHeightVar<HTMLElement>('--hero-h');
-  const factsRef = useReveal<HTMLDListElement>(SURVEY_MARGIN);
+  const [ref, descent] = useScrollProgress<HTMLElement>();
+  // Below lg the hero does not pin, so the porthole runs the same descent off its own
+  // passage through the viewport.
+  const [portholeRef, near] = useViewportProgress<HTMLDivElement>('(max-width: 63.99rem)');
+  // Without WebGL the globe cannot draw, so the local chart takes the porthole.
+  const [noGlobe, setNoGlobe] = useState(false);
+  const onGlobeError = useCallback(() => setNoGlobe(true), []);
+  const certified = facts.find((f) => f.label === 'Certified')!;
+  const studied = facts.find((f) => f.label === 'Studied')!;
 
   return (
-    <section ref={ref} id="top" aria-label="Introduction" className="relative overflow-hidden bg-main text-on-main">
-      <TopoBackground />
+    <section
+      ref={ref}
+      id="top"
+      aria-label="Introduction"
+      className="relative bg-chassis text-on-chassis lg:h-[190svh] motion-reduce:lg:h-auto"
+    >
+      <div className="relative flex flex-col overflow-hidden lg:sticky lg:top-0 lg:h-svh motion-reduce:lg:static motion-reduce:lg:h-auto">
+        <TopoBackground terrain="hero" parallax />
 
-      <div className="container-site relative grid items-center gap-14 pt-32 pb-16 lg:grid-cols-2 lg:gap-12 lg:pt-36 lg:pb-20">
-        <div>
-          <h1
-            className="hero-in text-6xl leading-[0.95] font-extrabold tracking-tight font-stretch-semi-expanded sm:text-7xl lg:text-8xl"
-            style={delay(0)}
+        <div className="container-site relative grid flex-1 grid-cols-1 items-center gap-10 motion-reduce:lg:items-start min-h-0 pt-[5.75rem] pb-10 lg:grid-cols-12 lg:gap-8 lg:pt-[5.5rem] lg:pb-6">
+          {/* The spec plate. It eases up and back as the descent runs. */}
+          <div
+            className="plate-in relative z-10 bg-bone text-ink lg:col-span-7 lg:translate-y-[calc(var(--p,0)*-3rem)]"
+            style={d(0)}
           >
-            Kai Bell
-          </h1>
+            <div className="border-2 border-ink px-5 py-4 sm:p-7 lg:px-8 lg:py-6">
+              <div className="flex items-center justify-between gap-4 border-b-2 border-ink pb-2.5 stamp">
+                <span>Front end · Data</span>
+                <span className="max-sm:hidden">{profile.location}</span>
+              </div>
 
-          {/* Current title as the name's byline; the accent square marks the current position. */}
-          <p
-            className="hero-in mt-4 flex items-center gap-3 text-lg font-medium text-on-main-muted sm:text-xl"
-            style={delay(80)}
-          >
-            <span aria-hidden className="size-1.5 shrink-0 bg-accent" />
-            {profile.role} · {profile.company}
-          </p>
+              <h1 className="mt-4 font-wide text-[clamp(3.25rem,min(11.5vw,14vh),9.5rem)] leading-[0.8] font-black tracking-[-0.045em] uppercase [font-stretch:150%]">
+                Kai
+                <br />
+                Bell
+              </h1>
 
-          <p
-            className="hero-in mt-7 max-w-2xl text-2xl leading-snug font-medium text-balance sm:text-[1.75rem]"
-            style={delay(160)}
-          >
-            I build React front ends for <span className="whitespace-nowrap">data-heavy</span> work, from{' '}
-            <span className="text-accent">geospatial analysis</span> to data repositories.
-          </p>
+              {/* Stamped fields: every value here is a fact from content.ts. */}
+              <dl className="mt-5 grid grid-cols-2 border-t-2 border-ink sm:grid-cols-6">
+                <Field label="Role" className="col-span-2 sm:col-span-3" delay={260}>
+                  {profile.role}
+                </Field>
+                <Field label="Unit" className="col-span-2 border-t sm:col-span-3 sm:border-t-0 sm:border-l sm:pl-3" delay={320}>
+                  {profile.company} · {profile.division}
+                </Field>
+                <Field label="Certified" className="col-span-2 border-t sm:col-span-2" delay={380}>
+                  {certified.value}
+                </Field>
+                <Field label="Studied" className="border-t sm:col-span-2 sm:border-l sm:pl-3" delay={440}>
+                  {studied.value}
+                </Field>
+                <Field label="Based" className="border-t border-l pl-3 sm:col-span-2" delay={500}>
+                  {profile.location}
+                </Field>
+              </dl>
 
-          <p className="hero-in mt-5 max-w-xl leading-relaxed text-pretty text-on-main-muted" style={delay(240)}>
-            I work alongside systems engineers in KBR’s National Security Solutions group. Before that, I was on the
-            other end of the pipeline, labeling and quality-checking the geospatial data that trains AI models.
-          </p>
+              <p className="mt-5 max-w-2xl text-[1.2rem] leading-snug font-semibold text-balance sm:text-2xl lg:text-[1.4rem]">
+                I build React tools that make large geospatial datasets faster to work through.
+              </p>
 
-          <div className="hero-in mt-9 flex flex-wrap items-center gap-3" style={delay(320)}>
-            <a href="#projects" className={button.primary}>
-              See my work
-              <ArrowRightIcon aria-hidden />
-            </a>
-            {profile.resumeUrl ? (
-              <ViewerLink item={{ kind: 'pdf', title: 'Résumé', src: profile.resumeUrl }} className={button.ghostDark}>
-                <FileTextIcon aria-hidden />
-                Résumé
-              </ViewerLink>
-            ) : (
-              <a href="#contact" className={button.ghostDark}>
-                Get in touch
-              </a>
-            )}
-            <div className="flex items-center sm:ml-2">
-              <IconLink href={profile.github} label="GitHub">
-                <GitHubLogoIcon aria-hidden className="size-5" />
-              </IconLink>
-              <IconLink href={profile.linkedin} label="LinkedIn">
-                <LinkedInLogoIcon aria-hidden className="size-5" />
-              </IconLink>
-              <IconLink href={`mailto:${profile.email}`} label="Email">
-                <EnvelopeClosedIcon aria-hidden className="size-5" />
-              </IconLink>
+              <div className="mt-6 flex flex-wrap items-center gap-3">
+                <a href="#projects" className={button.primaryOnBone}>
+                  See my work
+                  <ArrowDownIcon aria-hidden />
+                </a>
+                {profile.resumeUrl ? (
+                  <ViewerLink item={{ kind: 'pdf', title: 'Résumé', src: profile.resumeUrl }} className={button.ghostBone}>
+                    <FileTextIcon aria-hidden />
+                    Résumé
+                  </ViewerLink>
+                ) : null}
+                <div className="flex items-center gap-2">
+                  <IconLink tone="bone" href={`mailto:${profile.email}`} label="Email">
+                    <EnvelopeClosedIcon aria-hidden className="size-5" />
+                  </IconLink>
+                  <IconLink tone="bone" href={profile.linkedin} label="LinkedIn">
+                    <LinkedInLogoIcon aria-hidden className="size-5" />
+                  </IconLink>
+                  <IconLink tone="bone" href={profile.github} label="GitHub">
+                    <GitHubLogoIcon aria-hidden className="size-5" />
+                  </IconLink>
+                </div>
+              </div>
+              <p className="mt-6 max-w-xl border-t border-ink/25 pt-4 text-[0.95rem] leading-relaxed text-pretty text-ink-muted lg:[@media(max-height:1000px)]:hidden">
+                I work alongside systems engineers in KBR’s National Security Solutions group. Before that, I was on the
+                other end of the pipeline, labeling and quality-checking the geospatial data that trains AI models.
+              </p>
             </div>
+          </div>
+
+          {/* The porthole: the globe behind a reticle, rising out of the dithered light. Descending dissolves it into the local chart. */}
+          <div className="relative mx-auto w-full max-w-[26rem] lg:col-span-5 lg:max-w-[min(32rem,58svh)]">
+            <div ref={portholeRef} className="porthole relative">
+              <div aria-hidden className="sun pointer-events-none absolute -inset-[62%] translate-x-[13%] translate-y-[15%]" />
+              <Reticle />
+              {noGlobe ? (
+                <FixChart />
+              ) : (
+                <>
+                  <Globe descent={descent} near={near} onError={onGlobeError} />
+                  <FixChart className="descent-in" />
+                </>
+              )}
+            </div>
+            {noGlobe ? null : <FixChart className="descent-stack rise-in mt-12" />}
           </div>
         </div>
 
-        <Traverse />
-      </div>
-
-      <div className="relative border-t border-on-main/10 bg-main-800/70 backdrop-blur-sm">
-        <dl
-          ref={factsRef}
-          className="survey-cols survey-cols-2 reveal container-site grid grid-cols-2 [--dash:color-mix(in_oklab,var(--color-on-main)_30%,transparent)] [--pen:var(--color-accent-glow)] lg:grid-cols-4 lg:survey-cols-4"
-        >
-          {facts.map((fact, i) => (
-            <div
-              key={fact.label}
-              className={cn(
-                'py-5 pr-4 sm:py-6',
-                i % 2 === 1 && 'pl-4',
-                i > 0 && 'lg:pl-6',
-              )}
-            >
-              <dt className="flex items-center gap-2 font-mono text-label-sm text-on-main-subtle uppercase">
-                <fact.icon aria-hidden className="size-3.5 shrink-0 text-accent-glow" />
-                {fact.label}
-              </dt>
-              <dd className="mt-2 pl-5.5 text-sm font-medium text-pretty sm:text-base">{fact.value}</dd>
-            </div>
-          ))}
-        </dl>
+        {/* The belt along the bottom: the grain gradient, then the project manifest (wide screens; Projects lists them below). */}
+        <div aria-hidden className="ember-band h-2 shrink-0" />
+        <nav aria-label="Projects" className="relative hidden shrink-0 border-t-2 border-on-chassis bg-chassis lg:block">
+          <ol className="container-site grid grid-cols-5">
+            {projects.map((p, i) => {
+              const kbr = p.kind === 'work';
+              return (
+                <li key={p.id} className={cn('rise-in', i > 0 && 'border-l border-on-chassis/20')} style={d(1100 + i * 80)}>
+                  <a
+                    href={`#project-${p.id}`}
+                    className="group block h-full py-4 pr-3 pl-4 transition-colors duration-150 hover:bg-chassis-3 focus-visible:bg-chassis-3 focus-visible:outline-none"
+                  >
+                    <span className={cn('block truncate stamp', kbr ? 'text-signal-ink' : 'text-on-chassis-subtle')}>
+                      {p.context}
+                    </span>
+                    <span className="mt-1.5 block font-display text-[1.05rem] leading-tight font-bold text-balance [font-stretch:115%] group-hover:underline group-focus-visible:underline">
+                      {p.title}
+                    </span>
+                  </a>
+                </li>
+              );
+            })}
+          </ol>
+        </nav>
       </div>
     </section>
+  );
+}
+
+function Field({
+  label,
+  children,
+  className,
+  delay,
+}: {
+  label: string;
+  children: ReactNode;
+  className?: string;
+  delay: number;
+}) {
+  return (
+    <div className={cn('rise-in border-ink py-2.5 pr-3', className)} style={d(delay)}>
+      <dt className="stamp text-ink-muted">{label}</dt>
+      <dd className="mt-1 text-[0.95rem] leading-snug font-semibold text-pretty">{children}</dd>
+    </div>
+  );
+}
+
+/** Crosshair and degree ticks around the porthole, drawn in thin bone. */
+function Reticle() {
+  const ticks = Array.from({ length: 72 }, (_, i) => i * 5);
+  return (
+    <svg aria-hidden viewBox="-110 -110 220 220" className="deco pointer-events-none absolute -inset-[9%] size-[118%] overflow-visible">
+      <g stroke="var(--color-on-chassis)" fill="none">
+        <circle r="104" strokeOpacity="0.22" strokeWidth="0.4" />
+        {ticks.map((deg) => (
+          <line
+            key={deg}
+            x1="0"
+            y1={deg % 45 === 0 ? -110 : -107}
+            x2="0"
+            y2="-104"
+            strokeOpacity={deg % 45 === 0 ? 0.6 : 0.25}
+            strokeWidth={deg % 45 === 0 ? 0.7 : 0.4}
+            transform={`rotate(${deg})`}
+          />
+        ))}
+        <line x1="-118" y1="0" x2="-92" y2="0" strokeOpacity="0.5" strokeWidth="0.5" />
+        <line x1="92" y1="0" x2="118" y2="0" strokeOpacity="0.5" strokeWidth="0.5" />
+        <line x1="0" y1="-118" x2="0" y2="-112" strokeOpacity="0.5" strokeWidth="0.5" />
+      </g>
+      {/* The arc of the reticle that tracks the descent, in the signal. */}
+      <circle
+        r="104"
+        fill="none"
+        className="max-lg:hidden motion-reduce:hidden"
+        stroke="var(--color-signal)"
+        strokeWidth="1.4"
+        pathLength={100}
+        strokeDasharray="100"
+        style={{ strokeDashoffset: 'calc(100 - var(--p, 0) * 100)' }}
+        transform="rotate(-90)"
+      />
+    </svg>
   );
 }

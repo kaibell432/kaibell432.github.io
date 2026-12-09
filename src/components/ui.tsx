@@ -1,40 +1,49 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { Toast } from '@base-ui/react/toast';
 import { Tooltip } from '@base-ui/react/tooltip';
 import { CheckIcon, Cross2Icon } from '@radix-ui/react-icons';
-import { useReveal, useShrinkWrap } from '../hooks';
+import { useReveal } from '../hooks';
 
 export function cn(...classes: (string | false | null | undefined)[]) {
   return classes.filter(Boolean).join(' ');
 }
 
+/**
+ * Buttons are stamped plates: square, 2px edged, set in the expanded display face.
+ * Hover and focus register the second keyline behind them.
+ */
 const buttonCore =
-  'items-center justify-center gap-2 rounded-lg text-sm font-semibold whitespace-nowrap transition-colors duration-150 select-none active:translate-y-px';
-const buttonBase = cn('inline-flex h-11 px-5', buttonCore);
+  'items-center justify-center gap-2.5 font-display text-[0.8125rem] font-bold tracking-[0.06em] uppercase whitespace-nowrap select-none transition-[translate,box-shadow,background-color,color] duration-150 ease-out [font-stretch:120%] hover:keyline focus-visible:keyline focus-visible:outline-none active:translate-0 active:shadow-none';
+const buttonBase = cn('inline-flex h-12 px-5 border-2', buttonCore);
 
 export const button = {
-  primary: cn(buttonBase, 'bg-accent text-on-accent hover:bg-accent-600'),
-  /** Compact primary button. Sets no display, so callers choose it (e.g. `hidden md:inline-flex`). */
-  primaryCompact: cn(buttonCore, 'h-9 px-4 bg-accent text-on-accent hover:bg-accent-600'),
-  ghostDark: cn(buttonBase, 'border border-on-main/20 text-on-main hover:border-on-main/40 hover:bg-on-main/5'),
-  ghostLight: cn(buttonBase, 'border border-black/15 text-ink hover:border-black/30 hover:bg-black/[0.03]'),
+  /** The action. Signal plate, white type. */
+  primary: cn(buttonBase, 'border-signal bg-signal text-on-signal [--keyline:var(--color-on-chassis)]'),
+  /** The action on a bone ground: the keyline is ink. */
+  primaryOnBone: cn(buttonBase, 'border-ink bg-signal text-on-signal [--keyline:var(--color-ink)]'),
+  /** Compact action for the header. Sets no display, so callers choose it. */
+  primaryCompact: cn(buttonCore, 'h-9 px-3.5 border-2 border-signal bg-signal text-on-signal [--keyline:var(--color-on-chassis)]'),
+  ghostChassis: cn(buttonBase, 'border-on-chassis/40 text-on-chassis hover:border-on-chassis'),
+  ghostBone: cn(buttonBase, 'border-ink text-ink'),
+  /** A bone plate on the chassis. */
+  bone: cn(buttonBase, 'border-bone bg-bone text-ink'),
 };
 
-/**
- * Plain inline list for stacks, coursework and hobbies, separated by small accent
- * squares (the site's marker) instead of boxed chips.
- */
+/** Plain inline list for stacks, coursework and hobbies, separated by small squares. */
 export function InlineList({
   items,
   label,
-  tone = 'light',
+  tone = 'bone',
   mono = true,
+  signal = false,
   className,
 }: {
   items: string[];
   label?: string;
-  tone?: 'light' | 'dark';
+  tone?: 'bone' | 'chassis';
   mono?: boolean;
+  /** Mark the separators in the signal (current or KBR work only). */
+  signal?: boolean;
   className?: string;
 }) {
   return (
@@ -42,14 +51,19 @@ export function InlineList({
       aria-label={label}
       className={cn(
         'flex flex-wrap items-center gap-x-2.5 gap-y-1.5',
-        mono ? 'font-mono text-xs' : 'text-base',
-        tone === 'dark' ? 'text-on-main-muted' : mono ? 'text-muted' : 'text-ink/90',
+        mono ? 'font-mono text-[0.75rem] [font-stretch:90%]' : 'text-base',
+        tone === 'chassis' ? 'text-on-chassis-muted' : mono ? 'text-ink-muted' : 'text-ink',
         className,
       )}
     >
       {items.map((item, i) => (
         <li key={item} className="flex items-center gap-2.5">
-          {i > 0 ? <span aria-hidden className="size-1 shrink-0 bg-accent" /> : null}
+          {i > 0 ? (
+            <span
+              aria-hidden
+              className={cn('size-1 shrink-0', signal ? 'bg-signal' : tone === 'chassis' ? 'bg-on-chassis/50' : 'bg-ink/60')}
+            />
+          ) : null}
           {item}
         </li>
       ))}
@@ -57,92 +71,68 @@ export function InlineList({
   );
 }
 
+type Tone = 'chassis' | 'bone';
+
+/**
+ * A section: a 2px rule across the top with its name stamped in the margin
+ * beside (never above) the heading. Bone sections are paper plates on the chassis.
+ */
 export function Section({
   id,
-  index,
   label,
   title,
   intro,
-  tone = 'light',
-  edge,
+  tone = 'chassis',
   className,
   backdrop,
-  seam,
   children,
 }: {
   id: string;
-  index: string;
   label: string;
   title: ReactNode;
   intro?: ReactNode;
-  tone?: 'light' | 'dark';
-  /**
-   * Light sections share one paper ground, so they sit closer together than the
-   * old alternating bands; the side that meets a dark band (`start` after the
-   * hero, `end` before Contact) keeps the full band spacing.
-   */
-  edge?: 'start' | 'end';
+  tone?: Tone;
   className?: string;
-  /** Full-bleed decorative layer rendered behind the content */
+  /** Full-bleed decorative layer behind the content */
   backdrop?: ReactNode;
-  /** A TerrainSeam, which replaces the default grid so the two textures never overlap */
-  seam?: ReactNode;
   children: ReactNode;
 }) {
   const headerRef = useReveal<HTMLDivElement>();
-  const titleRef = useShrinkWrap<HTMLHeadingElement>();
+  const bone = tone === 'bone';
 
   return (
     <section
       id={id}
       aria-labelledby={`${id}-title`}
       className={cn(
-        'relative',
-        tone === 'dark' ? 'bg-main py-20 text-on-main sm:py-28' : 'text-ink',
-        tone === 'light' && (edge === 'start' ? 'pt-24 sm:pt-32' : 'pt-14 sm:pt-20'),
-        tone === 'light' && (edge === 'end' ? 'pb-24 sm:pb-32' : 'pb-14 sm:pb-20'),
+        'relative py-20 sm:py-28',
+        bone ? 'bg-bone text-ink' : 'bg-chassis text-on-chassis',
         className,
       )}
     >
-      {/* One texture per light section: the grid, or (where it meets a dark band) the terrain seam instead. */}
-      {backdrop ??
-        seam ??
-        (tone === 'light' ? <div aria-hidden className="map-grid pointer-events-none absolute inset-0" /> : null)}
+      {backdrop ?? (bone ? <div aria-hidden className="deco survey pointer-events-none absolute inset-0" /> : null)}
       <div className="container-site relative">
         <div ref={headerRef} className="reveal mb-12 sm:mb-16">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-baseline sm:gap-6">
-            <h2
-              ref={titleRef}
-              id={`${id}-title`}
-              className="max-w-3xl min-w-0 text-3xl leading-[1.1] font-bold tracking-tight font-stretch-semi-expanded sm:text-4xl lg:text-5xl"
-            >
-              {title}
-            </h2>
-            {/* Map callout: a leader line runs from the heading out to the section's marker and name. */}
-            <p
-              aria-hidden
-              className={cn(
-                'flex min-w-36 flex-1 items-center gap-3 font-mono text-label uppercase',
-                tone === 'dark' ? 'text-accent-glow' : 'text-accent-ink',
-              )}
-            >
-              <span className={cn('draw-x h-px flex-1', tone === 'dark' ? 'bg-on-main/25' : 'bg-ink/20')} />
-              <span className="draw-dot size-1.5 shrink-0 bg-accent" style={{ '--draw-delay': '650ms' } as CSSProperties} />
-              <span className="shrink-0 whitespace-nowrap">
-                {index} · {label}
-              </span>
+          <div className={cn('rule-draw h-0.5', bone ? 'bg-ink' : 'bg-on-chassis')} />
+          <div className="mt-6 grid grid-cols-1 gap-x-8 gap-y-3 lg:grid-cols-[12rem_minmax(0,1fr)]">
+            {/* The section's name, held in the margin beside the heading. */}
+            <p aria-hidden className={cn('stamp lg:pt-3', bone ? 'text-ink-muted' : 'text-on-chassis-subtle')}>
+              {label}
             </p>
+            <div className="min-w-0">
+              <h2
+                id={`${id}-title`}
+                className="max-w-4xl font-wide text-[2rem] leading-[0.98] font-extrabold tracking-[-0.03em] text-balance sm:text-5xl lg:text-[3.75rem]"
+              >
+                {title}
+              </h2>
+              {intro ? (
+                <p className={cn('mt-5 max-w-2xl text-lg leading-relaxed text-pretty', bone ? 'text-ink-muted' : 'text-on-chassis-muted')}>
+                  {intro}
+                </p>
+              ) : null}
+            </div>
           </div>
-          {intro ? (
-            <p
-              className={cn(
-                'mt-5 max-w-2xl text-lg leading-relaxed text-pretty',
-                tone === 'dark' ? 'text-on-main-muted' : 'text-muted',
-              )}
-            >
-              {intro}
-            </p>
-          ) : null}
         </div>
         {children}
       </div>
@@ -151,19 +141,19 @@ export function Section({
 }
 
 export const tooltipPopup =
-  'rounded-md bg-main-950 px-2.5 py-1.5 font-mono text-label-sm text-on-main shadow-lg ring-1 ring-on-main/10 origin-[var(--transform-origin)] transition-[transform,opacity] duration-150 data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:scale-95 data-ending-style:opacity-0 data-instant:transition-none';
+  'bg-bone px-2 py-1 stamp text-ink origin-[var(--transform-origin)] transition-[transform,opacity] duration-150 data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:scale-95 data-ending-style:opacity-0 data-instant:transition-none';
 
 /** Icon-only link with an accessible name and a Base UI tooltip. */
 export function IconLink({
   href,
   label,
   children,
-  tone = 'dark',
+  tone = 'chassis',
 }: {
   href: string;
   label: string;
   children: ReactNode;
-  tone?: 'light' | 'dark';
+  tone?: Tone;
 }) {
   const external = href.startsWith('http');
   return (
@@ -175,10 +165,10 @@ export function IconLink({
             aria-label={label}
             {...(external ? { target: '_blank', rel: 'noreferrer' } : {})}
             className={cn(
-              'grid size-11 place-items-center rounded-lg transition-colors',
-              tone === 'dark'
-                ? 'text-on-main-muted hover:bg-on-main/10 hover:text-on-main'
-                : 'text-ink hover:bg-black/5',
+              'grid size-12 place-items-center border-2 transition-[translate,box-shadow,color,border-color] duration-150 hover:keyline focus-visible:keyline focus-visible:outline-none',
+              tone === 'chassis'
+                ? 'border-on-chassis/25 text-on-chassis-muted hover:border-on-chassis hover:text-on-chassis [--keyline:var(--color-signal)]'
+                : 'border-ink/30 text-ink hover:border-ink [--keyline:var(--color-signal)]',
             )}
           />
         }
@@ -186,7 +176,7 @@ export function IconLink({
         {children}
       </Tooltip.Trigger>
       <Tooltip.Portal>
-        <Tooltip.Positioner sideOffset={6}>
+        <Tooltip.Positioner sideOffset={8}>
           <Tooltip.Popup className={tooltipPopup}>{label}</Tooltip.Popup>
         </Tooltip.Positioner>
       </Tooltip.Portal>
@@ -204,17 +194,17 @@ export function Toaster() {
           <Toast.Root
             key={toast.id}
             toast={toast}
-            className="absolute right-0 bottom-0 w-full overflow-hidden rounded-xl bg-main-950 text-on-main shadow-2xl shadow-black/30 ring-1 ring-on-main/10 transition-[translate,opacity] duration-300 ease-out-expo data-ending-style:translate-y-3 data-ending-style:opacity-0 data-limited:opacity-0 data-starting-style:translate-y-3 data-starting-style:opacity-0"
+            className="absolute right-0 bottom-0 w-full border-2 border-bone bg-chassis text-on-chassis transition-[translate,opacity] duration-300 ease-out-expo data-ending-style:translate-y-3 data-ending-style:opacity-0 data-limited:opacity-0 data-starting-style:translate-y-3 data-starting-style:opacity-0"
           >
             <Toast.Content className="flex items-start gap-3 p-4">
-              <CheckIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-accent-glow" />
+              <CheckIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-signal-ink" />
               <div className="min-w-0 flex-1">
-                <Toast.Title className="text-sm font-semibold" />
-                <Toast.Description className="mt-0.5 text-sm break-words text-on-main-muted" />
+                <Toast.Title className="stamp text-on-chassis" />
+                <Toast.Description className="mt-1 text-sm break-words text-on-chassis-muted" />
               </div>
               <Toast.Close
                 aria-label="Dismiss"
-                className="-m-1 grid size-7 shrink-0 place-items-center rounded-md text-on-main-subtle hover:bg-on-main/10 hover:text-on-main"
+                className="-m-1 grid size-7 shrink-0 place-items-center text-on-chassis-subtle hover:text-on-chassis"
               >
                 <Cross2Icon aria-hidden />
               </Toast.Close>

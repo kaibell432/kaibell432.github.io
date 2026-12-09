@@ -1,22 +1,17 @@
 import { useState } from 'react';
 import { Toast } from '@base-ui/react/toast';
-import {
-  CheckIcon,
-  CopyIcon,
-  EnvelopeClosedIcon,
-  GitHubLogoIcon,
-  LinkedInLogoIcon,
-} from '@radix-ui/react-icons';
+import { CheckIcon, CopyIcon, EnvelopeClosedIcon, FileTextIcon, GitHubLogoIcon, LinkedInLogoIcon } from '@radix-ui/react-icons';
 import { profile } from '../content';
-import { useHeightVar } from '../hooks';
+import { useReveal } from '../hooks';
+import { StarMark } from './StarMark';
 import { TopoBackground } from './TopoBackground';
-import { button, Section } from './ui';
+import { ViewerLink } from './Viewer';
+import { button, cn, Section } from './ui';
 
 export function Contact() {
   const toast = Toast.useToastManager();
   const [copied, setCopied] = useState(false);
-  // The backdrop fills the section, so its height is the band's: Skills lays its TerrainSeam out on it.
-  const backdropRef = useHeightVar<HTMLDivElement>('--contact-h');
+  const signRef = useReveal<HTMLDivElement>();
 
   async function copyEmail() {
     try {
@@ -32,51 +27,69 @@ export function Contact() {
   return (
     <Section
       id="contact"
-      index="05"
       label="Contact"
-      tone="dark"
-      title="Let’s talk."
-      intro="Whether it’s a role, a project, or a question about something on this page, email is the best way to reach me."
-      className="overflow-hidden"
+      title="Got a project in mind?"
+      intro="I’m always up for freelance or collaborative work, or for talking through a front-end or geospatial data problem. Email is the best way to reach me."
+      className="overflow-hidden pb-28 sm:pb-36"
       backdrop={
-        // Contours reach the top edge (faintly) so they meet the ink ones coming down from Skills.
-        <div
-          ref={backdropRef}
-          aria-hidden
-          className="deco absolute inset-0 opacity-70 [mask-image:linear-gradient(to_bottom,rgb(0_0_0/0.4),black_45%)]"
-        >
-          <TopoBackground />
-        </div>
+        <>
+          <TopoBackground terrain="contact" />
+        </>
       }
     >
-      <div className="flex flex-col gap-4 rounded-xl bg-main-800/80 p-5 ring-1 ring-on-main/10 backdrop-blur-sm sm:flex-row sm:items-center sm:justify-between sm:p-6">
-        <a
-          href={`mailto:${profile.email}`}
-          className="min-w-0 rounded-md text-xl font-semibold break-all text-on-main decoration-accent decoration-2 underline-offset-[6px] hover:underline sm:text-3xl sm:font-stretch-semi-expanded"
-        >
-          {profile.email}
-        </a>
-        <div className="flex shrink-0 gap-3">
-          <button type="button" onClick={copyEmail} className={button.ghostDark} aria-live="polite">
-            {copied ? <CheckIcon aria-hidden /> : <CopyIcon aria-hidden />}
-            {copied ? 'Copied' : 'Copy'}
-          </button>
-          <a href={`mailto:${profile.email}`} className={button.primary}>
-            <EnvelopeClosedIcon aria-hidden />
-            Email me
-          </a>
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-x-8">
+        {/* Kai's star signs off the page, its tail dropping past the last plate. */}
+        <div ref={signRef} aria-hidden className="reveal relative hidden lg:block">
+          <StarMark tail={7} className="sign-off ml-6 w-16" />
         </div>
-      </div>
 
-      <div className="mt-6 flex flex-wrap gap-3">
-        <a href={profile.linkedin} target="_blank" rel="noreferrer" className={button.ghostDark}>
-          <LinkedInLogoIcon aria-hidden />
-          LinkedIn
-        </a>
-        <a href={profile.github} target="_blank" rel="noreferrer" className={button.ghostDark}>
-          <GitHubLogoIcon aria-hidden />
-          GitHub
-        </a>
+        <div className="min-w-0">
+          {/* The address plate: the signal's one full field on the page. */}
+          <div className="ember-plate relative border-2 border-signal p-6 text-on-signal sm:p-8">
+            <div className="flex items-center justify-between gap-4 border-b-2 border-on-signal/40 pb-2.5 stamp">
+              <span>Email</span>
+            </div>
+            <a
+              href={`mailto:${profile.email}`}
+              className="mt-6 block font-wide text-[clamp(1.5rem,5.2vw,3.6rem)] leading-[1] font-black tracking-[-0.035em] [overflow-wrap:anywhere] decoration-4 underline-offset-[0.14em] hover:underline focus-visible:underline focus-visible:outline-none"
+            >
+              {profile.email.split('@')[0]}@<wbr />
+              {profile.email.split('@')[1]}
+            </a>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <a href={`mailto:${profile.email}`} className={cn(button.bone, '[--keyline:var(--color-chassis)]')}>
+                <EnvelopeClosedIcon aria-hidden />
+                Email me
+              </a>
+              <button
+                type="button"
+                onClick={copyEmail}
+                className={cn(button.ghostChassis, 'border-on-signal/60 text-on-signal hover:border-on-signal [--keyline:var(--color-chassis)]')}
+              >
+                {copied ? <CheckIcon aria-hidden /> : <CopyIcon aria-hidden />}
+                {/* The toast announces the copy; the label only changes for sighted users. */}
+                <span>{copied ? 'Copied' : 'Copy address'}</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="mt-6 flex flex-wrap gap-3">
+            {profile.resumeUrl ? (
+              <ViewerLink item={{ kind: 'pdf', title: 'Résumé', src: profile.resumeUrl }} className={button.ghostChassis}>
+                <FileTextIcon aria-hidden />
+                Résumé
+              </ViewerLink>
+            ) : null}
+            <a href={profile.linkedin} target="_blank" rel="noreferrer" className={button.ghostChassis}>
+              <LinkedInLogoIcon aria-hidden />
+              LinkedIn
+            </a>
+            <a href={profile.github} target="_blank" rel="noreferrer" className={button.ghostChassis}>
+              <GitHubLogoIcon aria-hidden />
+              GitHub
+            </a>
+          </div>
+        </div>
       </div>
     </Section>
   );

@@ -1,0 +1,52 @@
+/*
+ * The Data Plate world: a warm charcoal chassis, raw concrete-grey plates, one
+ * ultramarine signal burning out to ember, and Kai's red star. Roles, not hues:
+ * components use these names.
+ */
+@theme {
+  /* Chassis: warm charcoal. */
+  --color-chassis: #13120e;
+  --color-chassis-2: #1b1914;
+  --color-chassis-3: #25231c;
+  --color-on-chassis: #e4e4e0;
+  --color-on-chassis-muted: #a8a7a1;
+  --color-on-chassis-subtle: #8a8983;
+
+  /* Bone: the plates and light sections, in raw concrete grey (no cream). */
+  --color-bone: #cbcac5;
+  --color-bone-2: #bfbeb8;
+  --color-bone-3: #afaea7;
+  --color-ink: #121210;
+  --color-ink-muted: #45443f;
+
+  /* The gradient's warm end. */
+  --color-ember: #e2652b;
+
+  /* Signal: the action, current or KBR work, and the globe's route. Codes nothing else. */
+  --color-signal: #2b2bff;
+  --color-signal-hi: #4646ff;
+  --color-signal-ink: #8e92ff;
+  /* The signal as text on the grey (bone) surfaces, where #2b2bff falls short of 4.5:1. */
+  --color-signal-text: #2020d0;
+  --color-on-signal: #ffffff;
+
+  /* Kai's mark. The only red on the page. */
+  --color-star: #ff2a1a;
+
+  /* The globe: its glow (read by Globe.tsx) and its sphere as cobe renders it, which the
+     local chart takes as its ground so the two read as one surface. Land dots are bone grey. */
+  --color-globe-glow: #13120e;
+  --color-globe-sphere: #060504;
+
+  --font-display: 'Anybody Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Public Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Martian Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Stamped labels: small mono caps for fields, serials and dates. */
+  --text-stamp: 0.6875rem;
+  --text-stamp--line-height: 1.35;
+  --text-stamp--letter-spacing: 0.08em;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-snap: cubic-bezier(0.7, 0, 0.2, 1);
+}
