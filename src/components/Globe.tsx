@@ -244,10 +244,11 @@ export function Globe({
         style={{ opacity: 'var(--cobe-visible-home, 0)' }}
       >
         <StarMark tail={3.2} drawTail className="star-fix globe-star absolute bottom-0 -left-[12px] w-[24px]" />
-        {/* The star's label, beside its body; it fades out as the map (with its own DC label) breaks through. */}
-        <span className="star-label chart-label absolute -top-[74px] left-[18px] w-max stamp leading-tight">
+        {/* The star's label, on a small charcoal plate beside its body (its left side on phones, where the right runs off screen) so it reads clear of the dots; it fades
+            out as the map (with its own DC label) breaks through. */}
+        <span className="star-label absolute -top-[80px] left-[16px] max-sm:right-[16px] max-sm:left-auto w-max border border-on-chassis/20 bg-chassis/90 px-2 py-1.5 stamp leading-tight shadow-[0_2px_10px_var(--color-globe-sphere)]">
           <span className="block text-on-chassis">{profile.name}</span>
-          <span className="block text-[0.625rem] text-on-chassis-muted">Based in DC</span>
+          <span className="mt-0.5 block text-on-chassis-muted">Based in DC</span>
         </span>
       </div>
     </div>
