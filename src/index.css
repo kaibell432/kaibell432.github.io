@@ -152,24 +152,37 @@
 }
 
 /*
- * The hero's light: the gradient, rising from below the globe. It is drawn twice:
- * a smooth layer, and the same gradient stippled through the dither tile. --grain
- * (0 to 1) sets how much of the light is the stippled layer, so it is the one
- * knob for how strong the grain reads. Each element carries one single-layer mask
- * (the fade on .sun, the dither on its ::after) and nested masks multiply, so it
- * needs no mask-composite, which Firefox drew without the grain.
+ * The hero's light: the gradient, rising from below the globe. It is an uneven
+ * glow, not a disc: offset ellipses of signal blue in different sizes, with an
+ * ember core pushed off centre and a smaller ember fleck beside it. Each layer
+ * fades to transparent on its own, so the outline is the lumpy sum of them and
+ * no mask is needed for the edge.
+ *
+ * It is drawn twice: a smooth layer, and the same light stippled through the
+ * dither tile. --grain (0 to 1) sets how much of it is the stippled layer, so it
+ * is the one knob for how strong the grain reads. The dither is a single-layer
+ * mask: Firefox drew a composited two-layer mask without the grain.
  */
 .sun {
   --grain: 0.4;
-  --sun: radial-gradient(
-    circle closest-side,
-    var(--color-ember) 0%,
-    color-mix(in oklab, var(--color-ember) 55%, var(--color-signal)) 16%,
-    var(--color-signal) 34%,
-    color-mix(in oklab, var(--color-signal) 45%, transparent) 62%,
-    transparent 100%
-  );
-  mask-image: radial-gradient(circle closest-side, oklch(0% 0 0) 38%, transparent 100%);
+  --sun:
+    radial-gradient(
+      ellipse 20% 15% at 51% 52%,
+      var(--color-ember) 0%,
+      color-mix(in oklab, var(--color-ember) 55%, var(--color-signal)) 50%,
+      transparent 100%
+    ),
+    radial-gradient(ellipse 11% 14% at 61% 43%, color-mix(in oklab, var(--color-ember) 65%, transparent), transparent),
+    radial-gradient(
+      ellipse 38% 27% at 44% 50%,
+      var(--color-signal) 0%,
+      color-mix(in oklab, var(--color-signal) 70%, transparent) 50%,
+      transparent 100%
+    ),
+    radial-gradient(ellipse 22% 33% at 61% 33%, color-mix(in oklab, var(--color-signal) 70%, transparent), transparent),
+    radial-gradient(ellipse 30% 17% at 31% 62%, color-mix(in oklab, var(--color-signal) 60%, transparent), transparent),
+    radial-gradient(ellipse 15% 20% at 24% 41%, color-mix(in oklab, var(--color-signal) 40%, transparent), transparent),
+    radial-gradient(ellipse 50% 40% at 48% 47%, color-mix(in oklab, var(--color-signal) 22%, transparent), transparent);
 }
 .sun::before,
 .sun::after {
