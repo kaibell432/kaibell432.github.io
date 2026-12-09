@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 @import './world.css';
 
-/* Page content: 16/24px gutters on phones and tablets, an 82rem measure past that (1312px, more on big screens). */
+/* Page content: 16/24px gutters on phones and tablets, a fixed 1280px measure past that. */
 @utility container-site {
   margin-inline: auto;
   width: calc(100% - 2rem);
@@ -47,16 +47,7 @@
 }
 
 @layer base {
-  /*
-   * Big screens scale the whole layout up, so the hero fills them instead of
-   * sitting small in the middle. Everything is sized in rem, so this one value
-   * scales it all, header and hero together. It is 16px (100%) up to about
-   * 1440x900 and grows with whichever of width or height runs out first: about
-   * 21px at 2560 wide, 20.5px at 1440 tall, so the pinned hero still fits the
-   * screen. Capped at 140%. Breakpoints are unaffected (media-query rem is fixed).
-   */
   html {
-    font-size: clamp(100%, min(0.4464vw + 9.57px, 0.8333vh + 8.5px), 140%);
     scroll-padding-top: 4.5rem;
     -webkit-text-size-adjust: 100%;
     scrollbar-color: var(--color-chassis-3) var(--color-chassis);
@@ -103,6 +94,29 @@
   a {
     text-underline-offset: 0.22em;
     text-decoration-thickness: 2px;
+  }
+}
+
+/*
+ * The hero's unit: 16px (1rem) up to about 1440x900, growing on big screens with
+ * whichever of width or height runs out first (about 21px at 2560 wide, 20.5px
+ * at 1440 tall, so the pinned hero still fits), capped at 1.4rem. Only the hero
+ * scales: .hero-fluid sets its font size, spacing scale and stamp size from it,
+ * and the hero's own sizes are in em. The header uses it only for its width, so
+ * its edges stay lined up with the hero's.
+ */
+:root {
+  --fluid: clamp(1rem, min(0.4464vw + 9.57px, 0.8333vh + 8.5px), 1.4rem);
+}
+.hero-fluid {
+  font-size: var(--fluid);
+  --spacing: calc(var(--fluid) * 0.25);
+  --text-stamp: calc(var(--fluid) * 0.6875);
+}
+/* The hero's container (and the header's, to match): the 82rem measure in hero units. */
+@utility container-hero {
+  @media (width >= 64rem) {
+    max-width: calc(var(--fluid) * 82);
   }
 }
 
