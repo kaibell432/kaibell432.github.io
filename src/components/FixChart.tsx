@@ -88,8 +88,8 @@ export function FixChart({ className }: { className?: string }) {
           </pattern>
           {/* The sphere's limb: darker toward the edge, as the globe falls away. */}
           <radialGradient id={`${sheet}-limb`}>
-            <stop offset="0.62" stopColor="#000" stopOpacity="0" />
-            <stop offset="1" stopColor="#000" stopOpacity="0.55" />
+            <stop offset="0.62" stopColor="oklch(0% 0 0)" stopOpacity="0" />
+            <stop offset="1" stopColor="oklch(0% 0 0)" stopOpacity="0.55" />
           </radialGradient>
         </defs>
         {/* The sphere's black; water is where there are no dots. */}
@@ -154,10 +154,10 @@ export function FixChart({ className }: { className?: string }) {
         </span>
       ))}
 
-      {/* Labels in HTML, so they stay legible at any size the sheet is drawn. */}
+      {/* Fix labels on plates (like the globe's), in HTML so they stay legible at any size the sheet is drawn. */}
       {fixes.map((f, i) => (
         <div key={f.key} aria-hidden className="absolute size-0" style={pct(POINTS[i]!)}>
-          <div className={cn('chart-label absolute w-max stamp leading-tight', LABEL[f.key])}>
+          <div className={cn('chart-tag map-tag absolute w-max stamp leading-tight', LABEL[f.key])}>
             <span className={cn('block', i === 0 ? 'text-star' : 'text-on-chassis')}>
               {String(i + 1).padStart(2, '0')} {SHORT[f.key]}
             </span>

@@ -147,10 +147,13 @@ export function useCollapsedHeight<T extends HTMLElement>() {
 
 /**
  * Scroll progress through a tall element, 0 when its top meets the viewport top
- * and 1 when its bottom meets the viewport bottom. Written to `--p` on the element
- * (for CSS) and to the returned ref (for canvas work), once per frame at most.
+ * and 1 once `end` of the way through (its bottom meets the viewport bottom at
+ * `end` = 1). An `end` below 1 leaves a hold: the rest of the scroll keeps the
+ * value at 1, so a pinned stage stays put with its animation finished before it
+ * lets go. Written to `--p` on the element (for CSS) and to the returned ref (for
+ * canvas work), once per frame at most.
  */
-export function useScrollProgress<T extends HTMLElement>() {
+export function useScrollProgress<T extends HTMLElement>({ end = 1 }: { end?: number } = {}) {
   const ref = useRef<T>(null);
   const progress = useRef(0);
 
@@ -161,7 +164,7 @@ export function useScrollProgress<T extends HTMLElement>() {
     const measure = () => {
       raf = 0;
       const r = el.getBoundingClientRect();
-      const travel = r.height - window.innerHeight;
+      const travel = (r.height - window.innerHeight) * end;
       const p = travel > 0 ? Math.min(Math.max(-r.top / travel, 0), 1) : 0;
       progress.current = p;
       el.style.setProperty('--p', p.toFixed(4));
@@ -177,37 +180,42 @@ export function useScrollProgress<T extends HTMLElement>() {
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
     };
-  }, []);
+  }, [end]);
 
   return [ref, progress] as const;
 }
 
 /**
- * Scroll progress of an element through the viewport, 0 to 1, for screens where
- * `media` matches: 0 while its centre is below 80% of the viewport height, 1 once it
- * reaches 20%. Writes `--p` on the element (overriding any inherited one) and to the
- * returned ref; where `media` does not match it clears both, so an ancestor's `--p`
- * shows through.
+ * Scroll progress of a sticky element through its pinned stretch, for screens where
+ * `media` matches: 0 when it reaches its sticky position, 1 once `end` of the way
+ * through the stretch (the stretch is its parent's height minus its own), held at 1
+ * for the rest so it stays pinned a moment after finishing. Writes `--p` on the
+ * element (overriding any inherited one) and to the returned ref; where `media` does
+ * not match, or it is not sticky (reduced motion), it clears both, so an ancestor's
+ * `--p` shows through.
  */
-export function useViewportProgress<T extends HTMLElement>(media: string) {
+export function useStickyProgress<T extends HTMLElement>(media: string, end = 1) {
   const ref = useRef<T>(null);
   const progress = useRef(0);
 
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    const track = el?.parentElement;
+    if (!el || !track) return;
     const mq = window.matchMedia(media);
     let raf = 0;
     const measure = () => {
       raf = 0;
-      if (!mq.matches) {
+      const style = getComputedStyle(el);
+      if (!mq.matches || style.position !== 'sticky') {
         progress.current = 0;
         el.style.removeProperty('--p');
         return;
       }
-      const r = el.getBoundingClientRect();
-      const vh = window.innerHeight;
-      const p = Math.min(Math.max((vh * 0.8 - (r.top + r.height / 2)) / (vh * 0.6), 0), 1);
+      const top = parseFloat(style.top) || 0;
+      const t = track.getBoundingClientRect();
+      const travel = (t.height - el.offsetHeight) * end;
+      const p = travel > 0 ? Math.min(Math.max((top - t.top) / travel, 0), 1) : 0;
       progress.current = p;
       el.style.setProperty('--p', p.toFixed(4));
     };
@@ -224,7 +232,7 @@ export function useViewportProgress<T extends HTMLElement>(media: string) {
       window.removeEventListener('resize', onScroll);
       mq.removeEventListener('change', onScroll);
     };
-  }, [media]);
+  }, [media, end]);
 
   return [ref, progress] as const;
 }

@@ -1,42 +1,50 @@
 /*
+ * Every colour is OKLCH: lightness as a percentage, chroma, hue in degrees. The
+ * values here are all inside sRGB, so they are what every screen gets by default.
+ * The brand colours go past sRGB on wide-gamut (P3) screens: those values are in
+ * the @media (color-gamut: p3) block below, at the same lightness and hue with the
+ * full chroma. Globe.tsx reads these through the browser, so any CSS colour works.
+ *
  * The Data Plate world: a warm charcoal chassis, raw concrete-grey plates, one
  * ultramarine signal burning out to ember, and Kai's red star. Roles, not hues:
  * components use these names.
  */
 @theme {
   /* Chassis: warm charcoal. */
-  --color-chassis: #13120e;
-  --color-chassis-2: #1b1914;
-  --color-chassis-3: #25231c;
-  --color-on-chassis: #e4e4e0;
-  --color-on-chassis-muted: #a8a7a1;
-  --color-on-chassis-subtle: #8a8983;
+  --color-chassis: oklch(18.18% 0.0081 95.49); /* Charcoal */
+  --color-chassis-2: oklch(21.39% 0.0100 88.80); /* Soft charcoal */
+  --color-chassis-3: oklch(25.59% 0.0130 93.91); /* Graphite */
+  --color-on-chassis: oklch(91.77% 0.0054 106.50); /* Off-white */
+  --color-on-chassis-muted: oklch(72.74% 0.0086 98.93); /* Warm grey */
+  --color-on-chassis-subtle: oklch(62.91% 0.0089 98.96); /* Stone grey */
 
   /* Bone: the plates and light sections, in raw concrete grey (no cream). */
-  --color-bone: #cbcac5;
-  --color-bone-2: #bfbeb8;
-  --color-bone-3: #afaea7;
-  --color-ink: #121210;
-  --color-ink-muted: #45443f;
+  --color-bone: oklch(83.84% 0.0070 97.37); /* Concrete grey */
+  --color-bone-2: oklch(80.06% 0.0084 98.91); /* Pebble grey */
+  --color-bone-3: oklch(74.96% 0.0099 100.04); /* Ash grey */
+  --color-ink: oklch(18.14% 0.0040 106.79); /* Ink black */
+  --color-ink-muted: oklch(38.59% 0.0084 97.54); /* Dark taupe grey */
 
   /* The gradient's warm end. */
-  --color-ember: #e2652b;
+  --color-ember: oklch(64.84% 0.2168 32.58); /* Vermilion */
 
   /* Signal: the action, current or KBR work, and the globe's route. Codes nothing else. */
-  --color-signal: #2b2bff;
-  --color-signal-hi: #4646ff;
-  --color-signal-ink: #8e92ff;
-  /* The signal as text on the grey (bone) surfaces, where #2b2bff falls short of 4.5:1. */
-  --color-signal-text: #2020d0;
-  --color-on-signal: #ffffff;
+  --color-signal: oklch(48.59% 0.2653 263.65); /* Ultramarine */
+  --color-signal-hi: oklch(52.99% 0.2611 267.94); /* Bright ultramarine */
+  --color-signal-ink: oklch(70.46% 0.1549 275.02); /* Periwinkle */
+  /* The variants keep their old offsets from the signal: hi is lighter for hover, ink is
+     the signal as text on charcoal, text is the signal as text on the grey (bone)
+     surfaces, where --color-signal falls short of 4.5:1. All pass 4.5:1 in both gamuts. */
+  --color-signal-text: oklch(41.53% 0.2213 263.46); /* Deep ultramarine */
+  --color-on-signal: oklch(100.00% 0 0); /* White */
 
   /* Kai's mark. The only red on the page. */
-  --color-star: #ff2a1a;
+  --color-star: oklch(63.83% 0.2481 20.75); /* Scarlet */
 
   /* The globe: its glow (read by Globe.tsx) and its sphere as cobe renders it, which the
      local chart takes as its ground so the two read as one surface. Land dots are bone grey. */
-  --color-globe-glow: #13120e;
-  --color-globe-sphere: #060504;
+  --color-globe-glow: oklch(18.18% 0.0081 95.49); /* Charcoal */
+  --color-globe-sphere: oklch(11.61% 0.0044 70.64); /* Near black */
 
   --font-display: 'Anybody Variable', ui-sans-serif, system-ui, sans-serif;
   --font-sans: 'Public Sans Variable', ui-sans-serif, system-ui, sans-serif;
@@ -49,4 +57,16 @@
 
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-snap: cubic-bezier(0.7, 0, 0.2, 1);
+}
+
+/* Wide-gamut (P3) screens: the brand colours at full chroma. Vermilion fits in sRGB,
+   so it has no entry here. */
+@media (color-gamut: p3) {
+  :root {
+    --color-signal: oklch(48.59% 0.309 263.65);
+    --color-signal-hi: oklch(52.99% 0.2794 267.94);
+    --color-signal-ink: oklch(70.46% 0.1676 275.02);
+    --color-signal-text: oklch(41.53% 0.266 263.46);
+    --color-star: oklch(63.83% 0.2894 20.75);
+  }
 }

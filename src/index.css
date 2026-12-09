@@ -97,6 +97,29 @@
   }
 }
 
+/*
+ * The hero's unit: 16px (1rem) up to about 1440x900, growing on big screens with
+ * whichever of width or height runs out first (about 21px at 2560 wide, 20.5px
+ * at 1440 tall, so the pinned hero still fits), capped at 1.4rem. Only the hero
+ * scales: .hero-fluid sets its font size, spacing scale and stamp size from it,
+ * and the hero's own sizes are in em. The header uses it only for its width, so
+ * its edges stay lined up with the hero's.
+ */
+:root {
+  --fluid: clamp(1rem, min(0.4464vw + 9.57px, 0.8333vh + 8.5px), 1.4rem);
+}
+.hero-fluid {
+  font-size: var(--fluid);
+  --spacing: calc(var(--fluid) * 0.25);
+  --text-stamp: calc(var(--fluid) * 0.6875);
+}
+/* The hero's container (and the header's, to match): the 82rem measure in hero units. */
+@utility container-hero {
+  @media (width >= 64rem) {
+    max-width: calc(var(--fluid) * 82);
+  }
+}
+
 /* Decorative layers never anchor scroll (an opening accordion must not drag the page). */
 .deco {
   overflow-anchor: none;
@@ -151,21 +174,53 @@
   background-blend-mode: soft-light, normal, normal;
 }
 
-/* The hero's light: the gradient, rising from below the globe and dithered out at its edge. */
+/*
+ * The hero's light: the gradient, rising from below the globe. It is an uneven
+ * glow, not a disc: offset ellipses of signal blue in different sizes, with an
+ * ember core pushed off centre and a smaller ember fleck beside it. Each layer
+ * fades to transparent on its own, so the outline is the lumpy sum of them and
+ * no mask is needed for the edge.
+ *
+ * It is drawn twice: a smooth layer, and the same light stippled through the
+ * dither tile. --grain (0 to 1) sets how much of it is the stippled layer, so it
+ * is the one knob for how strong the grain reads. The dither is a single-layer
+ * mask: Firefox drew a composited two-layer mask without the grain.
+ */
 .sun {
-  background: radial-gradient(
-    circle closest-side,
-    var(--color-ember) 0%,
-    color-mix(in oklab, var(--color-ember) 55%, var(--color-signal)) 16%,
-    var(--color-signal) 34%,
-    color-mix(in oklab, var(--color-signal) 45%, transparent) 62%,
-    transparent 100%
-  );
-  mask-image: var(--dither), radial-gradient(circle closest-side, #000 38%, transparent 100%);
-  mask-size: 128px 128px, 100% 100%;
-  mask-composite: intersect;
-  -webkit-mask-composite: source-in;
-  opacity: 0.9;
+  --grain: 0.4;
+  --sun:
+    radial-gradient(
+      ellipse 20% 15% at 51% 52%,
+      var(--color-ember) 0%,
+      color-mix(in oklab, var(--color-ember) 55%, var(--color-signal)) 50%,
+      transparent 100%
+    ),
+    radial-gradient(ellipse 11% 14% at 61% 43%, color-mix(in oklab, var(--color-ember) 65%, transparent), transparent),
+    radial-gradient(
+      ellipse 38% 27% at 44% 50%,
+      var(--color-signal) 0%,
+      color-mix(in oklab, var(--color-signal) 70%, transparent) 50%,
+      transparent 100%
+    ),
+    radial-gradient(ellipse 22% 33% at 61% 33%, color-mix(in oklab, var(--color-signal) 70%, transparent), transparent),
+    radial-gradient(ellipse 30% 17% at 31% 62%, color-mix(in oklab, var(--color-signal) 60%, transparent), transparent),
+    radial-gradient(ellipse 15% 20% at 24% 41%, color-mix(in oklab, var(--color-signal) 40%, transparent), transparent),
+    radial-gradient(ellipse 50% 40% at 48% 47%, color-mix(in oklab, var(--color-signal) 22%, transparent), transparent);
+}
+.sun::before,
+.sun::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--sun);
+}
+.sun::before {
+  opacity: calc(0.9 * (1 - var(--grain)));
+}
+.sun::after {
+  mask-image: var(--dither);
+  mask-size: 128px 128px;
+  opacity: calc(0.9 * var(--grain));
 }
 
 /*
@@ -191,7 +246,7 @@
   .descent-out {
     opacity: calc(1 - var(--fade));
     --feather: calc(clamp(0, (var(--p, 0) - 0.08) / 0.3, 1) * 62%);
-    mask-image: radial-gradient(circle closest-side, #000 calc(100% - var(--feather) - 0.1%), transparent 100%);
+    mask-image: radial-gradient(circle closest-side, oklch(0% 0 0) calc(100% - var(--feather) - 0.1%), transparent 100%);
   }
   .descent-in {
     display: block;
@@ -220,6 +275,14 @@
 }
 
 /* Map labels knock the dots out behind them with a halo in the sphere's black. */
+/* Location labels (the globe's and the chart's fixes) sit on a small charcoal plate instead. */
+.map-tag {
+  border: 1px solid color-mix(in oklab, var(--color-on-chassis) 20%, transparent);
+  background: color-mix(in oklab, var(--color-chassis) 90%, transparent);
+  padding: 0.375rem 0.5rem;
+  box-shadow: 0 2px 10px var(--color-globe-sphere);
+}
+
 .chart-label {
   text-shadow:
     0 0 2px var(--color-globe-sphere),

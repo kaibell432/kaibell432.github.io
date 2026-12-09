@@ -31,7 +31,7 @@ export function Header() {
 
   return (
     <header className="fixed inset-x-0 top-0 z-40 h-14 border-b-2 border-on-chassis/15 bg-chassis text-on-chassis">
-      <div className="container-site flex h-full items-center justify-between gap-6">
+      <div className="container-site container-hero flex h-full items-center justify-between gap-6">
         <a href="#top" className="group flex items-center gap-2.5" aria-label="Kai Bell, back to top">
           <StarMark className="w-5 transition-transform duration-500 ease-out-expo group-hover:rotate-90" />
           <span className="font-wide text-[0.95rem] font-black tracking-[-0.01em] uppercase">Kai Bell</span>

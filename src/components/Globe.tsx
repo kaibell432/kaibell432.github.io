@@ -20,13 +20,23 @@ const facing = ([lat, lon]: [number, number]) => ({ phi: Math.PI - (lon * RAD - 
 const HOME = fixes[0]!.location;
 const TARGET = facing(HOME);
 
-/** Read a theme colour (hex) as cobe's 0–1 RGB triple. */
+/**
+ * Read a theme colour as cobe's 0–1 sRGB triple. The tokens are OKLCH (any CSS colour
+ * works), so the browser does the conversion: paint one pixel of it on a 2D canvas
+ * and read the sRGB bytes back. cobe draws in sRGB, so wide-gamut colours clamp here.
+ */
+let probe: CanvasRenderingContext2D | null | undefined;
 function rgb(name: string, fallback: [number, number, number]): [number, number, number] {
-  const hex = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  const m = /^#([0-9a-f]{6})$/i.exec(hex);
-  if (!m) return fallback;
-  const n = parseInt(m[1]!, 16);
-  return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  if (probe === undefined) probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  if (!value || !probe) return fallback;
+  probe.clearRect(0, 0, 1, 1);
+  probe.fillStyle = 'transparent';
+  probe.fillStyle = value;
+  if (probe.fillStyle === 'rgba(0, 0, 0, 0)') return fallback; // not a colour the browser understands
+  probe.fillRect(0, 0, 1, 1);
+  const [r, g, b] = probe.getImageData(0, 0, 1, 1).data;
+  return [r! / 255, g! / 255, b! / 255];
 }
 
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 4);
@@ -234,10 +244,11 @@ export function Globe({
         style={{ opacity: 'var(--cobe-visible-home, 0)' }}
       >
         <StarMark tail={3.2} drawTail className="star-fix globe-star absolute bottom-0 -left-[12px] w-[24px]" />
-        {/* The star's label, beside its body; it fades out as the map (with its own DC label) breaks through. */}
-        <span className="star-label chart-label absolute -top-[74px] left-[18px] w-max stamp leading-tight">
+        {/* The star's label, on a small charcoal plate beside its body (its left side on phones, where the right runs off screen) so it reads clear of the dots; it fades
+            out as the map (with its own DC label) breaks through. */}
+        <span className="star-label absolute -top-[80px] left-[16px] max-sm:right-[16px] max-sm:left-auto map-tag w-max stamp leading-tight">
           <span className="block text-on-chassis">{profile.name}</span>
-          <span className="block text-[0.625rem] text-on-chassis-muted">Based in DC</span>
+          <span className="mt-0.5 block text-on-chassis-muted">Based in DC</span>
         </span>
       </div>
     </div>

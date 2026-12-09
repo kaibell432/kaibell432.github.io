@@ -1,7 +1,7 @@
 import { useCallback, useState, type CSSProperties, type ReactNode } from 'react';
 import { ArrowDownIcon, EnvelopeClosedIcon, FileTextIcon, GitHubLogoIcon, LinkedInLogoIcon } from '@radix-ui/react-icons';
 import { facts, profile, projects } from '../content';
-import { useScrollProgress, useViewportProgress } from '../hooks';
+import { useScrollProgress, useStickyProgress } from '../hooks';
 import { FixChart } from './FixChart';
 import { Globe } from './Globe';
 import { TopoBackground } from './TopoBackground';
@@ -11,18 +11,26 @@ import { button, cn, IconLink } from './ui';
 const d = (ms: number) => ({ '--d': `${ms}ms` }) as CSSProperties;
 
 /**
+ * How much of the pinned scroll the descent uses. The rest is a hold: the finished
+ * chart stays pinned for that stretch before the page moves on, so a fast scroll
+ * (one wheel notch can be 100px or more) cannot carry the page off mid-descent.
+ */
+const DESCENT_END = 0.78;
+
+/**
  * The hero is a pinned stage (on wide screens with motion allowed): the section is
  * taller than the viewport and the stage sticks while you scroll through it. That
  * scroll is the descent: the globe zooms in on the DC fix and dissolves into the
  * local chart of Kai's three fixes, the route draws, the contours drift apart, and
- * the plate eases up. Below lg, or with reduced
- * motion, it is an ordinary band.
+ * the plate eases up. The descent finishes at DESCENT_END and holds for the rest of
+ * the pin. On big screens everything in it scales up from --fluid (see .hero-fluid).
+ * Below lg the hero is an ordinary band, but the porthole pins on its own
+ * (centred in the viewport) for the same descent and hold. With reduced motion
+ * nothing pins.
  */
 export function Hero() {
-  const [ref, descent] = useScrollProgress<HTMLElement>();
-  // Below lg the hero does not pin, so the porthole runs the same descent off its own
-  // passage through the viewport.
-  const [portholeRef, near] = useViewportProgress<HTMLDivElement>('(max-width: 63.99rem)');
+  const [ref, descent] = useScrollProgress<HTMLElement>({ end: DESCENT_END });
+  const [portholeRef, near] = useStickyProgress<HTMLDivElement>('(max-width: 63.99rem)', DESCENT_END);
   // Without WebGL the globe cannot draw, so the local chart takes the porthole.
   const [noGlobe, setNoGlobe] = useState(false);
   const onGlobeError = useCallback(() => setNoGlobe(true), []);
@@ -34,12 +42,13 @@ export function Hero() {
       ref={ref}
       id="top"
       aria-label="Introduction"
-      className="relative bg-chassis text-on-chassis lg:h-[190svh] motion-reduce:lg:h-auto"
+      className="hero-fluid relative bg-chassis text-on-chassis lg:h-[215svh] motion-reduce:lg:h-auto"
     >
-      <div className="relative flex flex-col overflow-hidden lg:sticky lg:top-0 lg:h-svh motion-reduce:lg:static motion-reduce:lg:h-auto">
+      {/* overflow-clip, not hidden: hidden would make this a scroll container and stop the porthole pinning below lg. */}
+      <div className="relative flex flex-col overflow-clip lg:sticky lg:top-0 lg:h-svh motion-reduce:lg:static motion-reduce:lg:h-auto">
         <TopoBackground terrain="hero" parallax />
 
-        <div className="container-site relative grid flex-1 grid-cols-1 items-center gap-10 motion-reduce:lg:items-start min-h-0 pt-[5.75rem] pb-10 lg:grid-cols-12 lg:gap-8 lg:pt-[5.5rem] lg:pb-6">
+        <div className="container-site container-hero relative grid flex-1 grid-cols-1 items-center gap-10 motion-reduce:lg:items-start min-h-0 pt-[5.75rem] pb-10 lg:grid-cols-12 lg:gap-8 lg:pt-[5.5rem] lg:pb-6">
           {/* The spec plate. It eases up and back as the descent runs. */}
           <div
             className="plate-in relative z-10 bg-bone text-ink lg:col-span-7 lg:translate-y-[calc(var(--p,0)*-3rem)]"
@@ -51,7 +60,7 @@ export function Hero() {
                 <span className="max-sm:hidden">{profile.location}</span>
               </div>
 
-              <h1 className="mt-4 font-wide text-[clamp(3.25rem,min(11.5vw,14vh),9.5rem)] leading-[0.8] font-black tracking-[-0.045em] uppercase [font-stretch:150%]">
+              <h1 className="mt-4 font-wide text-[clamp(3.25rem,min(11.5vw,14vh),9.5em)] leading-[0.8] font-black tracking-[-0.045em] uppercase [font-stretch:150%]">
                 Kai
                 <br />
                 Bell
@@ -76,17 +85,17 @@ export function Hero() {
                 </Field>
               </dl>
 
-              <p className="mt-5 max-w-2xl text-[1.2rem] leading-snug font-semibold text-balance sm:text-2xl lg:text-[1.4rem]">
+              <p className="mt-5 max-w-2xl text-[1.2rem] leading-snug font-semibold text-balance sm:text-[1.5em] lg:text-[1.4em]">
                 I build React tools that make large geospatial datasets faster to work through.
               </p>
 
               <div className="mt-6 flex flex-wrap items-center gap-3">
-                <a href="#projects" className={button.primaryOnBone}>
+                <a href="#projects" className={cn(button.primaryOnBone, 'lg:text-[0.8125em]')}>
                   See my work
                   <ArrowDownIcon aria-hidden />
                 </a>
                 {profile.resumeUrl ? (
-                  <ViewerLink item={{ kind: 'pdf', title: 'Résumé', src: profile.resumeUrl }} className={button.ghostBone}>
+                  <ViewerLink item={{ kind: 'pdf', title: 'Résumé', src: profile.resumeUrl }} className={cn(button.ghostBone, 'lg:text-[0.8125em]')}>
                     <FileTextIcon aria-hidden />
                     Résumé
                   </ViewerLink>
@@ -103,16 +112,23 @@ export function Hero() {
                   </IconLink>
                 </div>
               </div>
-              <p className="mt-6 max-w-xl border-t border-ink/25 pt-4 text-[0.95rem] leading-relaxed text-pretty text-ink-muted lg:[@media(max-height:1000px)]:hidden">
+              <p className="mt-6 max-w-xl border-t border-ink/25 pt-4 text-[0.95em] leading-relaxed text-pretty text-ink-muted lg:[@media(max-height:1100px)]:hidden">
                 I work alongside systems engineers in KBR’s National Security Solutions group. Before that, I was on the
                 other end of the pipeline, labeling and quality-checking the geospatial data that trains AI models.
               </p>
             </div>
           </div>
 
-          {/* The porthole: the globe behind a reticle, rising out of the dithered light. Descending dissolves it into the local chart. */}
-          <div className="relative mx-auto w-full max-w-[26rem] lg:col-span-5 lg:max-w-[min(32rem,58svh)]">
-            <div ref={portholeRef} className="porthole relative">
+          {/* The porthole: the globe behind a reticle, rising out of the light. Descending dissolves it into the local chart.
+              Below lg the spacer after it is the porthole's pinned stretch (a sticky box cannot move into its parent's
+              padding, so the stretch has to be content): it sticks centred in the viewport (its height is the column
+              width, min(100vw - 2rem, 26rem, 100svh - 6rem), the last for landscape phones) while the descent runs, then
+              scrolls on. */}
+          <div className="relative mx-auto w-full max-w-[26rem] max-lg:max-w-[min(26rem,calc(100svh-6rem))] lg:col-span-5 lg:max-w-[min(32em,58svh)]">
+            <div
+              ref={portholeRef}
+              className="porthole relative motion-safe:max-lg:sticky motion-safe:max-lg:top-[max(4.5rem,calc(50svh-min(50vw-1rem,13rem,50svh-3rem)))]"
+            >
               <div aria-hidden className="sun pointer-events-none absolute -inset-[62%] translate-x-[13%] translate-y-[15%]" />
               <Reticle />
               {noGlobe ? (
@@ -124,6 +140,7 @@ export function Hero() {
                 </>
               )}
             </div>
+            <div aria-hidden className="hidden h-[85svh] motion-safe:max-lg:block" />
             {noGlobe ? null : <FixChart className="descent-stack rise-in mt-12" />}
           </div>
         </div>
@@ -131,7 +148,7 @@ export function Hero() {
         {/* The belt along the bottom: the grain gradient, then the project manifest (wide screens; Projects lists them below). */}
         <div aria-hidden className="ember-band h-2 shrink-0" />
         <nav aria-label="Projects" className="relative hidden shrink-0 border-t-2 border-on-chassis bg-chassis lg:block">
-          <ol className="container-site grid grid-cols-5">
+          <ol className="container-site container-hero grid grid-cols-5">
             {projects.map((p, i) => {
               const kbr = p.kind === 'work';
               return (
@@ -143,7 +160,7 @@ export function Hero() {
                     <span className={cn('block truncate stamp', kbr ? 'text-signal-ink' : 'text-on-chassis-subtle')}>
                       {p.context}
                     </span>
-                    <span className="mt-1.5 block font-display text-[1.05rem] leading-tight font-bold text-balance [font-stretch:115%] group-hover:underline group-focus-visible:underline">
+                    <span className="mt-1.5 block font-display text-[1.05em] leading-tight font-bold text-balance [font-stretch:115%] group-hover:underline group-focus-visible:underline">
                       {p.title}
                     </span>
                   </a>
@@ -171,7 +188,7 @@ function Field({
   return (
     <div className={cn('rise-in border-ink py-2.5 pr-3', className)} style={d(delay)}>
       <dt className="stamp text-ink-muted">{label}</dt>
-      <dd className="mt-1 text-[0.95rem] leading-snug font-semibold text-pretty">{children}</dd>
+      <dd className="mt-1 text-[0.95em] leading-snug font-semibold text-pretty">{children}</dd>
     </div>
   );
 }
