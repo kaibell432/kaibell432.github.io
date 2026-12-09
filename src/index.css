@@ -151,9 +151,15 @@
   background-blend-mode: soft-light, normal, normal;
 }
 
-/* The hero's light: the gradient, rising from below the globe and dithered out at its edge. */
+/*
+ * The hero's light: the gradient, rising from below the globe. It is drawn twice:
+ * a smooth layer, and the same gradient stippled through the dither tile. --grain
+ * (0 to 1) sets how much of the light is the stippled layer, so it is the one
+ * knob for how strong the grain reads.
+ */
 .sun {
-  background: radial-gradient(
+  --grain: 0.4;
+  --sun: radial-gradient(
     circle closest-side,
     var(--color-ember) 0%,
     color-mix(in oklab, var(--color-ember) 55%, var(--color-signal)) 16%,
@@ -161,11 +167,25 @@
     color-mix(in oklab, var(--color-signal) 45%, transparent) 62%,
     transparent 100%
   );
-  mask-image: var(--dither), radial-gradient(circle closest-side, #000 38%, transparent 100%);
+  --sun-mask: radial-gradient(circle closest-side, oklch(0% 0 0) 38%, transparent 100%);
+}
+.sun::before,
+.sun::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--sun);
+}
+.sun::before {
+  mask-image: var(--sun-mask);
+  opacity: calc(0.9 * (1 - var(--grain)));
+}
+.sun::after {
+  mask-image: var(--dither), var(--sun-mask);
   mask-size: 128px 128px, 100% 100%;
   mask-composite: intersect;
   -webkit-mask-composite: source-in;
-  opacity: 0.9;
+  opacity: calc(0.9 * var(--grain));
 }
 
 /*
@@ -191,7 +211,7 @@
   .descent-out {
     opacity: calc(1 - var(--fade));
     --feather: calc(clamp(0, (var(--p, 0) - 0.08) / 0.3, 1) * 62%);
-    mask-image: radial-gradient(circle closest-side, #000 calc(100% - var(--feather) - 0.1%), transparent 100%);
+    mask-image: radial-gradient(circle closest-side, oklch(0% 0 0) calc(100% - var(--feather) - 0.1%), transparent 100%);
   }
   .descent-in {
     display: block;

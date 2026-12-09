@@ -88,8 +88,8 @@ export function FixChart({ className }: { className?: string }) {
           </pattern>
           {/* The sphere's limb: darker toward the edge, as the globe falls away. */}
           <radialGradient id={`${sheet}-limb`}>
-            <stop offset="0.62" stopColor="#000" stopOpacity="0" />
-            <stop offset="1" stopColor="#000" stopOpacity="0.55" />
+            <stop offset="0.62" stopColor="oklch(0% 0 0)" stopOpacity="0" />
+            <stop offset="1" stopColor="oklch(0% 0 0)" stopOpacity="0.55" />
           </radialGradient>
         </defs>
         {/* The sphere's black; water is where there are no dots. */}

@@ -1,7 +1,7 @@
 import { useCallback, useState, type CSSProperties, type ReactNode } from 'react';
 import { ArrowDownIcon, EnvelopeClosedIcon, FileTextIcon, GitHubLogoIcon, LinkedInLogoIcon } from '@radix-ui/react-icons';
 import { facts, profile, projects } from '../content';
-import { useScrollProgress, useViewportProgress } from '../hooks';
+import { useScrollProgress, useStickyProgress } from '../hooks';
 import { FixChart } from './FixChart';
 import { Globe } from './Globe';
 import { TopoBackground } from './TopoBackground';
@@ -11,18 +11,25 @@ import { button, cn, IconLink } from './ui';
 const d = (ms: number) => ({ '--d': `${ms}ms` }) as CSSProperties;
 
 /**
+ * How much of the pinned scroll the descent uses. The rest is a hold: the finished
+ * chart stays pinned for that stretch before the page moves on, so a fast scroll
+ * (one wheel notch can be 100px or more) cannot carry the page off mid-descent.
+ */
+const DESCENT_END = 0.78;
+
+/**
  * The hero is a pinned stage (on wide screens with motion allowed): the section is
  * taller than the viewport and the stage sticks while you scroll through it. That
  * scroll is the descent: the globe zooms in on the DC fix and dissolves into the
  * local chart of Kai's three fixes, the route draws, the contours drift apart, and
- * the plate eases up. Below lg, or with reduced
- * motion, it is an ordinary band.
+ * the plate eases up. The descent finishes at DESCENT_END and holds for the rest of
+ * the pin. Below lg the hero is an ordinary band, but the porthole pins on its own
+ * (centred in the viewport) for the same descent and hold. With reduced motion
+ * nothing pins.
  */
 export function Hero() {
-  const [ref, descent] = useScrollProgress<HTMLElement>();
-  // Below lg the hero does not pin, so the porthole runs the same descent off its own
-  // passage through the viewport.
-  const [portholeRef, near] = useViewportProgress<HTMLDivElement>('(max-width: 63.99rem)');
+  const [ref, descent] = useScrollProgress<HTMLElement>({ end: DESCENT_END });
+  const [portholeRef, near] = useStickyProgress<HTMLDivElement>('(max-width: 63.99rem)', DESCENT_END);
   // Without WebGL the globe cannot draw, so the local chart takes the porthole.
   const [noGlobe, setNoGlobe] = useState(false);
   const onGlobeError = useCallback(() => setNoGlobe(true), []);
@@ -34,9 +41,10 @@ export function Hero() {
       ref={ref}
       id="top"
       aria-label="Introduction"
-      className="relative bg-chassis text-on-chassis lg:h-[190svh] motion-reduce:lg:h-auto"
+      className="relative bg-chassis text-on-chassis lg:h-[215svh] motion-reduce:lg:h-auto"
     >
-      <div className="relative flex flex-col overflow-hidden lg:sticky lg:top-0 lg:h-svh motion-reduce:lg:static motion-reduce:lg:h-auto">
+      {/* overflow-clip, not hidden: hidden would make this a scroll container and stop the porthole pinning below lg. */}
+      <div className="relative flex flex-col overflow-clip lg:sticky lg:top-0 lg:h-svh motion-reduce:lg:static motion-reduce:lg:h-auto">
         <TopoBackground terrain="hero" parallax />
 
         <div className="container-site relative grid flex-1 grid-cols-1 items-center gap-10 motion-reduce:lg:items-start min-h-0 pt-[5.75rem] pb-10 lg:grid-cols-12 lg:gap-8 lg:pt-[5.5rem] lg:pb-6">
@@ -110,9 +118,16 @@ export function Hero() {
             </div>
           </div>
 
-          {/* The porthole: the globe behind a reticle, rising out of the dithered light. Descending dissolves it into the local chart. */}
-          <div className="relative mx-auto w-full max-w-[26rem] lg:col-span-5 lg:max-w-[min(32rem,58svh)]">
-            <div ref={portholeRef} className="porthole relative">
+          {/* The porthole: the globe behind a reticle, rising out of the light. Descending dissolves it into the local chart.
+              Below lg the spacer after it is the porthole's pinned stretch (a sticky box cannot move into its parent's
+              padding, so the stretch has to be content): it sticks centred in the viewport (its height is the column
+              width, min(100vw - 2rem, 26rem, 100svh - 6rem), the last for landscape phones) while the descent runs, then
+              scrolls on. */}
+          <div className="relative mx-auto w-full max-w-[26rem] max-lg:max-w-[min(26rem,calc(100svh-6rem))] lg:col-span-5 lg:max-w-[min(32rem,58svh)]">
+            <div
+              ref={portholeRef}
+              className="porthole relative motion-safe:max-lg:sticky motion-safe:max-lg:top-[max(4.5rem,calc(50svh-min(50vw-1rem,13rem,50svh-3rem)))]"
+            >
               <div aria-hidden className="sun pointer-events-none absolute -inset-[62%] translate-x-[13%] translate-y-[15%]" />
               <Reticle />
               {noGlobe ? (
@@ -124,6 +139,7 @@ export function Hero() {
                 </>
               )}
             </div>
+            <div aria-hidden className="hidden h-[85svh] motion-safe:max-lg:block" />
             {noGlobe ? null : <FixChart className="descent-stack rise-in mt-12" />}
           </div>
         </div>

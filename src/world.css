@@ -1,42 +1,46 @@
 /*
+ * Every colour is OKLCH: lightness as a percentage, chroma, hue in degrees. Values
+ * outside sRGB need an sRGB fallback under @media (color-gamut: p3); Globe.tsx reads
+ * these through the browser, so any CSS colour works there too.
+ *
  * The Data Plate world: a warm charcoal chassis, raw concrete-grey plates, one
  * ultramarine signal burning out to ember, and Kai's red star. Roles, not hues:
  * components use these names.
  */
 @theme {
   /* Chassis: warm charcoal. */
-  --color-chassis: #13120e;
-  --color-chassis-2: #1b1914;
-  --color-chassis-3: #25231c;
-  --color-on-chassis: #e4e4e0;
-  --color-on-chassis-muted: #a8a7a1;
-  --color-on-chassis-subtle: #8a8983;
+  --color-chassis: oklch(18.18% 0.0081 95.49);
+  --color-chassis-2: oklch(21.39% 0.0100 88.80);
+  --color-chassis-3: oklch(25.59% 0.0130 93.91);
+  --color-on-chassis: oklch(91.77% 0.0054 106.50);
+  --color-on-chassis-muted: oklch(72.74% 0.0086 98.93);
+  --color-on-chassis-subtle: oklch(62.91% 0.0089 98.96);
 
   /* Bone: the plates and light sections, in raw concrete grey (no cream). */
-  --color-bone: #cbcac5;
-  --color-bone-2: #bfbeb8;
-  --color-bone-3: #afaea7;
-  --color-ink: #121210;
-  --color-ink-muted: #45443f;
+  --color-bone: oklch(83.84% 0.0070 97.37);
+  --color-bone-2: oklch(80.06% 0.0084 98.91);
+  --color-bone-3: oklch(74.96% 0.0099 100.04);
+  --color-ink: oklch(18.14% 0.0040 106.79);
+  --color-ink-muted: oklch(38.59% 0.0084 97.54);
 
   /* The gradient's warm end. */
-  --color-ember: #e2652b;
+  --color-ember: oklch(65.25% 0.1706 42.70);
 
   /* Signal: the action, current or KBR work, and the globe's route. Codes nothing else. */
-  --color-signal: #2b2bff;
-  --color-signal-hi: #4646ff;
-  --color-signal-ink: #8e92ff;
-  /* The signal as text on the grey (bone) surfaces, where #2b2bff falls short of 4.5:1. */
-  --color-signal-text: #2020d0;
-  --color-on-signal: #ffffff;
+  --color-signal: oklch(48.59% 0.2902 268.59);
+  --color-signal-hi: oklch(52.99% 0.2626 272.88);
+  --color-signal-ink: oklch(70.46% 0.1574 279.96);
+  /* The signal as text on the grey (bone) surfaces, where --color-signal falls short of 4.5:1. */
+  --color-signal-text: oklch(41.53% 0.2498 268.40);
+  --color-on-signal: oklch(100.00% 0 0);
 
   /* Kai's mark. The only red on the page. */
-  --color-star: #ff2a1a;
+  --color-star: oklch(64.17% 0.2443 29.75);
 
   /* The globe: its glow (read by Globe.tsx) and its sphere as cobe renders it, which the
      local chart takes as its ground so the two read as one surface. Land dots are bone grey. */
-  --color-globe-glow: #13120e;
-  --color-globe-sphere: #060504;
+  --color-globe-glow: oklch(18.18% 0.0081 95.49);
+  --color-globe-sphere: oklch(11.61% 0.0044 70.64);
 
   --font-display: 'Anybody Variable', ui-sans-serif, system-ui, sans-serif;
   --font-sans: 'Public Sans Variable', ui-sans-serif, system-ui, sans-serif;
