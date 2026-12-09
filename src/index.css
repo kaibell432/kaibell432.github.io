@@ -155,7 +155,9 @@
  * The hero's light: the gradient, rising from below the globe. It is drawn twice:
  * a smooth layer, and the same gradient stippled through the dither tile. --grain
  * (0 to 1) sets how much of the light is the stippled layer, so it is the one
- * knob for how strong the grain reads.
+ * knob for how strong the grain reads. Each element carries one single-layer mask
+ * (the fade on .sun, the dither on its ::after) and nested masks multiply, so it
+ * needs no mask-composite, which Firefox drew without the grain.
  */
 .sun {
   --grain: 0.4;
@@ -167,7 +169,7 @@
     color-mix(in oklab, var(--color-signal) 45%, transparent) 62%,
     transparent 100%
   );
-  --sun-mask: radial-gradient(circle closest-side, oklch(0% 0 0) 38%, transparent 100%);
+  mask-image: radial-gradient(circle closest-side, oklch(0% 0 0) 38%, transparent 100%);
 }
 .sun::before,
 .sun::after {
@@ -177,14 +179,11 @@
   background: var(--sun);
 }
 .sun::before {
-  mask-image: var(--sun-mask);
   opacity: calc(0.9 * (1 - var(--grain)));
 }
 .sun::after {
-  mask-image: var(--dither), var(--sun-mask);
-  mask-size: 128px 128px, 100% 100%;
-  mask-composite: intersect;
-  -webkit-mask-composite: source-in;
+  mask-image: var(--dither);
+  mask-size: 128px 128px;
   opacity: calc(0.9 * var(--grain));
 }
 
