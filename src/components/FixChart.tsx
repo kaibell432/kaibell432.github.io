@@ -154,10 +154,10 @@ export function FixChart({ className }: { className?: string }) {
         </span>
       ))}
 
-      {/* Labels in HTML, so they stay legible at any size the sheet is drawn. */}
+      {/* Fix labels on plates (like the globe's), in HTML so they stay legible at any size the sheet is drawn. */}
       {fixes.map((f, i) => (
         <div key={f.key} aria-hidden className="absolute size-0" style={pct(POINTS[i]!)}>
-          <div className={cn('chart-label absolute w-max stamp leading-tight', LABEL[f.key])}>
+          <div className={cn('chart-tag map-tag absolute w-max stamp leading-tight', LABEL[f.key])}>
             <span className={cn('block', i === 0 ? 'text-star' : 'text-on-chassis')}>
               {String(i + 1).padStart(2, '0')} {SHORT[f.key]}
             </span>

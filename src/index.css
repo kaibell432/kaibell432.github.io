@@ -239,6 +239,14 @@
 }
 
 /* Map labels knock the dots out behind them with a halo in the sphere's black. */
+/* Location labels (the globe's and the chart's fixes) sit on a small charcoal plate instead. */
+.map-tag {
+  border: 1px solid color-mix(in oklab, var(--color-on-chassis) 20%, transparent);
+  background: color-mix(in oklab, var(--color-chassis) 90%, transparent);
+  padding: 0.375rem 0.5rem;
+  box-shadow: 0 2px 10px var(--color-globe-sphere);
+}
+
 .chart-label {
   text-shadow:
     0 0 2px var(--color-globe-sphere),
