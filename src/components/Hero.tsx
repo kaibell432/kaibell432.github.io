@@ -111,7 +111,7 @@ export function Hero() {
                   </IconLink>
                 </div>
               </div>
-              <p className="mt-6 max-w-xl border-t border-ink/25 pt-4 text-[0.95rem] leading-relaxed text-pretty text-ink-muted lg:[@media(max-height:1000px)]:hidden">
+              <p className="mt-6 max-w-xl border-t border-ink/25 pt-4 text-[0.95rem] leading-relaxed text-pretty text-ink-muted lg:[@media(max-height:1100px)]:hidden">
                 I work alongside systems engineers in KBR’s National Security Solutions group. Before that, I was on the
                 other end of the pipeline, labeling and quality-checking the geospatial data that trains AI models.
               </p>
