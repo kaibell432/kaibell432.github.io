@@ -18,8 +18,7 @@ export function Experience() {
     <Section
       id="experience"
       label="Experience"
-      title="Two jobs, one pipeline."
-      intro="At KBR I build the software. Before that, at Enabled Intelligence, I labeled and quality-checked the kind of geospatial data it works with."
+      title="Two jobs, a single pipeline."
       backdrop={
         <>
           <TopoBackground terrain="record" className="opacity-70" />

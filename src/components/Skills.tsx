@@ -12,7 +12,7 @@ export function Skills() {
   const matrixRef = useReveal<HTMLDivElement>();
 
   return (
-    <Section id="skills" label="Skills & credentials" title="Languages, frameworks and tools.">
+    <Section id="skills" label="Skills & credentials" title="Languages, frameworks, and tools.">
       <div className="space-y-8">
         {/* The spec matrix: one ruled table, a column per group. */}
         <div ref={matrixRef} className="reveal grid border-2 border-on-chassis sm:grid-cols-2 lg:grid-cols-4">

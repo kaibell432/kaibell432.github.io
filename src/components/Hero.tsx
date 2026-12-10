@@ -100,7 +100,7 @@ export function Hero() {
               </dl>
 
               <p className="mt-4 max-w-2xl text-[1.2rem] leading-snug font-semibold text-balance sm:text-[1.5em] lg:text-[1.4em]">
-                I build Web tools that make large geospatial datasets faster to work through.
+                I build web tools that make large geospatial datasets faster to work through.
               </p>
 
               <div className="mt-6 flex flex-wrap items-center gap-3">

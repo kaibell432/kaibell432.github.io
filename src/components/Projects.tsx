@@ -19,7 +19,6 @@ export function Projects() {
       id="projects"
       label="Projects"
       title="Things I’ve built."
-      intro="Two React apps at KBR, one app of my own, and two data projects from UVA."
       tone="bone"
     >
       <div className="grid grid-cols-1 gap-x-8 lg:grid-cols-[12rem_minmax(0,1fr)]">
