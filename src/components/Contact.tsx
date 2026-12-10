@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState, Suspense } from 'react';
+import { StaticRadialGradient } from './shaders/lazy';
 import { Toast } from '@base-ui/react/toast';
 import { CheckIcon, CopyIcon, EnvelopeClosedIcon, FileTextIcon, GitHubLogoIcon, LinkedInLogoIcon } from '@radix-ui/react-icons';
 import { profile } from '../content';
 import { useReveal } from '../hooks';
+import { mixRgb, token, toHex, useShaderGate } from './shaders/gate';
 import { StarMark } from './StarMark';
 import { TopoBackground } from './TopoBackground';
 import { ViewerLink } from './Viewer';
@@ -12,12 +14,24 @@ export function Contact() {
   const toast = Toast.useToastManager();
   const [copied, setCopied] = useState(false);
   const signRef = useReveal<HTMLDivElement>();
+  const copiedTimer = useRef<number | undefined>(undefined);
+  const [plateRef, plateState] = useShaderGate<HTMLDivElement>();
+
+  // The plate's colours, resolved from the theme tokens once the shader is due to mount.
+  const plateColors = useMemo(() => {
+    if (plateState !== 'live') return null;
+    const signal = token.signal();
+    return { back: toHex(signal), stops: [toHex(signal), toHex(mixRgb(signal, token.ember(), 0.55)), toHex(token.ember())] };
+  }, [plateState]);
+
+  useEffect(() => () => window.clearTimeout(copiedTimer.current), []);
 
   async function copyEmail() {
     try {
       await navigator.clipboard.writeText(profile.email);
       setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
+      window.clearTimeout(copiedTimer.current);
+      copiedTimer.current = window.setTimeout(() => setCopied(false), 2000);
       toast.add({ title: 'Email copied', description: profile.email });
     } catch {
       toast.add({ title: 'Couldn’t copy automatically', description: profile.email });
@@ -45,7 +59,37 @@ export function Contact() {
 
         <div className="min-w-0">
           {/* The address plate: the signal's one full field on the page. */}
-          <div className="ember-plate relative border-2 border-signal p-6 text-on-signal sm:p-8">
+          {/*
+            The plate's field is a Paper StaticRadialGradient: the signal blue with the ember
+            burning in from the bottom-right corner, grained. The shader sits behind the text
+            (isolate + -z-10); the .ember-plate CSS gradient underneath is what shows before it
+            mounts and when WebGL is unavailable.
+          */}
+          <div ref={plateRef} className="ember-plate relative isolate border-2 border-signal p-6 text-on-signal sm:p-8">
+            {plateColors ? (
+              <Suspense fallback={null}>
+                <StaticRadialGradient
+                  aria-hidden
+                  className="pointer-events-none absolute inset-0 -z-10"
+                  speed={0}
+                  frame={0}
+                  colorBack={plateColors.back}
+                  colors={plateColors.stops}
+                  fit="cover"
+                  originX={1}
+                  originY={1}
+                  offsetX={0.5}
+                  offsetY={0.5}
+                  radius={1.9}
+                  focalDistance={0}
+                  falloff={0.15}
+                  mixing={1}
+                  distortion={0}
+                  grainMixer={0.7}
+                  grainOverlay={0}
+                />
+              </Suspense>
+            ) : null}
             <div className="flex items-center justify-between gap-4 border-b-2 border-on-signal/40 pb-2.5 stamp">
               <span>Email</span>
             </div>
