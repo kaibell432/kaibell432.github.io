@@ -1,59 +1,62 @@
 import { Suspense, useMemo, type CSSProperties } from 'react';
-import { GrainGradient } from './shaders/lazy';
+import { GodRays } from './shaders/lazy';
 import { usePrefersReducedMotion } from '../hooks';
 import { cn } from './ui';
 import { token, toHex, useShaderGate } from './shaders/gate';
 
-/**
- * The old CSS light, used when WebGL is unavailable: an uneven glow of offset
- * ellipses, signal blue in different sizes with an ember core pushed off centre and
- * a smaller ember fleck beside it. Each layer fades to transparent on its own, so no
- * mask is needed for the edge. (No grain: the stipple was a texture image.)
+/*
+ * Geometry. Hero.tsx makes this element square and 2.24x the porthole
+ * (-inset-[62%]). The globe's disc is 0.8 of the porthole, so in this element's
+ * closest-side radial terms (100% = half its width) the globe's edge sits at
+ * 0.8 / 2.24 = 35.7%. Everything below is placed against that number.
  */
-const FALLBACK = [
-  'radial-gradient(ellipse 20% 15% at 51% 52%, var(--color-ember) 0%, color-mix(in oklab, var(--color-ember) 55%, var(--color-signal)) 50%, transparent 100%)',
-  'radial-gradient(ellipse 11% 14% at 61% 43%, color-mix(in oklab, var(--color-ember) 65%, transparent), transparent)',
-  'radial-gradient(ellipse 38% 27% at 44% 50%, var(--color-signal) 0%, color-mix(in oklab, var(--color-signal) 70%, transparent) 50%, transparent 100%)',
-  'radial-gradient(ellipse 22% 33% at 61% 33%, color-mix(in oklab, var(--color-signal) 70%, transparent), transparent)',
-  'radial-gradient(ellipse 30% 17% at 31% 62%, color-mix(in oklab, var(--color-signal) 60%, transparent), transparent)',
-  'radial-gradient(ellipse 15% 20% at 24% 41%, color-mix(in oklab, var(--color-signal) 40%, transparent), transparent)',
-  'radial-gradient(ellipse 50% 40% at 48% 47%, color-mix(in oklab, var(--color-signal) 22%, transparent), transparent)',
-].join(', ');
+
+/** The band the aurora lives in: from just under the globe's edge (the globe covers it) out to about a fifth of the globe's radius above it, brightest at the horizon. */
+const BAND =
+  'radial-gradient(circle closest-side, transparent 34%, oklch(0% 0 0) 35.5%, oklch(0% 0 0 / 0.75) 38%, oklch(0% 0 0 / 0.3) 44%, transparent 52%)';
+
+/** The arc of the rim it shows on: the upper left, fading out toward the bottom left and the upper right (a separate element, so Firefox never composites two mask layers). */
+const ARC =
+  'conic-gradient(from 210deg, transparent 0deg, oklch(0% 0 0 / 0.6) 45deg, oklch(0% 0 0) 95deg, oklch(0% 0 0 / 0.6) 140deg, transparent 190deg)';
+
+/** The thin line of light right on the horizon, where the aurora meets the planet. */
+const AIRGLOW =
+  'radial-gradient(circle closest-side, transparent 35%, var(--color-signal-ink) 35.8%, var(--color-signal) 36.6%, transparent 38.5%)';
+
+/** A soft wash in the upper band, vermilion fading to scarlet: the aurora's high red layer. */
+const HIGH_WASH =
+  'radial-gradient(circle closest-side, transparent 37%, color-mix(in oklab, var(--color-ember) 35%, transparent) 42%, color-mix(in oklab, var(--color-star) 18%, transparent) 47%, transparent 52%)';
 
 /**
- * The hero's light behind the globe: a Paper GrainGradient in its sphere shape,
- * ultramarine, vermilion and scarlet moving inside a soft, grained ball, on a
- * transparent background so the charcoal hero and its topographic lines show
- * through. The settings are the ones Kai tuned on Paper's site (on a 16:9 canvas,
- * so the shader box keeps that shape); colours come from the theme tokens.
- * Hero.tsx positions it through className.
+ * The hero's light: an aurora seen low across the planet's edge from orbit. A thin
+ * ultramarine line hugs the globe's horizon on its upper left, and faint curtains
+ * rise straight off it, blue at the horizon with vermilion and a little scarlet
+ * higher up, fading into the dark.
  *
- * The sphere shape ends in a hard cut (the shader multiplies by step(0, d) at the
- * rim, with no smoothing), which shows as an aliased edge on a transparent
- * background. EDGE_FADE masks it out: a circle the height of the box (the sphere's
- * size), solid to 70% of the radius (just inside the globe's edge, so the halo is
- * at full strength where it meets the globe) and fading to nothing at 98%, just
- * inside the rim. One mask layer, which Firefox draws fine.
+ * The curtains are Paper's GodRays, centred on the globe so its rays leave the rim
+ * radially. CSS masks cut them to a band just above the globe (BAND) and to the
+ * upper-left arc (ARC); the airglow line and the high red wash are CSS layers in
+ * the same masks. GodRays only makes straight rays, so the curtains rise rather
+ * than fold. Colours come from the theme tokens. Without WebGL the CSS layers show
+ * alone, which still reads as a glowing edge.
  *
- * Size: Hero.tsx makes this element 2.24x the porthole. The 16:9 box at 86% of
- * that is about 1.08 porthole widths tall, so the sphere, faded out by 98% of its
- * radius, reaches about 1.06 porthole widths: a halo just outside the globe, whose
- * disc is 0.8 of the porthole. Change the 86% to grow or shrink the halo.
- *
- * During the descent it fades out with the globe (.porthole .sun-glow in index.css,
- * on the same --fade phase), so the two feel like one object as the map takes over.
- *
- * Paper runs the motion itself and pauses it while the canvas is off screen or the
- * tab is hidden. With reduced motion the speed is 0, so it holds one frame.
+ * Paper runs the shimmer on its own clock and pauses it off screen and in hidden
+ * tabs; with reduced motion the speed is 0, so it holds one frame. During the
+ * descent the whole thing fades out with the globe (.porthole .sun-glow in
+ * index.css, on the same --fade phase), so the two leave together.
  */
-const EDGE_FADE = 'radial-gradient(circle closest-side, oklch(0% 0 0) 70%, transparent 98%)';
-
 export function SunGlow({ className }: { className?: string }) {
   const [ref, state] = useShaderGate<HTMLDivElement>();
   const still = usePrefersReducedMotion();
 
   const colors = useMemo(
-    () => (state === 'live' ? [toHex(token.signal()), toHex(token.ember()), toHex(token.star())] : null),
+    () =>
+      state === 'live'
+        ? {
+            rays: [toHex(token.signal()), toHex(token.signal()), toHex(token.ember()), toHex(token.star())],
+            bloom: toHex(token.signal()),
+          }
+        : null,
     [state],
   );
 
@@ -62,31 +65,34 @@ export function SunGlow({ className }: { className?: string }) {
       ref={ref}
       aria-hidden
       className={cn('sun-glow pointer-events-none', className)}
-      style={state === 'off' ? ({ backgroundImage: FALLBACK, opacity: 0.9, '--glow-base': 0.9 } as CSSProperties) : undefined}
+      style={state === 'off' ? ({ opacity: 0.9, '--glow-base': 0.9 } as CSSProperties) : undefined}
     >
-      {colors ? (
-        <div
-          className="absolute top-1/2 left-1/2 aspect-video w-[86%] -translate-x-1/2 -translate-y-1/2"
-          style={{ maskImage: EDGE_FADE, WebkitMaskImage: EDGE_FADE }}
-        >
-          <Suspense fallback={null}>
-            <GrainGradient
-              className="size-full"
-              colors={colors}
-              colorBack="#00000000"
-              speed={still ? 0 : 5.03}
-              frame={0}
-              scale={0.98}
-              shape="sphere"
-              softness={0.89}
-              intensity={0.16}
-              noise={0.12}
-              minPixelRatio={1}
-              maxPixelCount={2_500_000}
-            />
-          </Suspense>
+      <div className="absolute inset-0" style={{ maskImage: BAND, WebkitMaskImage: BAND }}>
+        <div className="absolute inset-0" style={{ maskImage: ARC, WebkitMaskImage: ARC }}>
+          <div className="absolute inset-0" style={{ backgroundImage: HIGH_WASH }} />
+          {colors ? (
+            <Suspense fallback={null}>
+              <GodRays
+                className="absolute inset-0"
+                colors={colors.rays}
+                colorBack="#00000000"
+                colorBloom={colors.bloom}
+                speed={still ? 0 : 0.5}
+                frame={0}
+                density={0.45}
+                spotty={0.35}
+                intensity={0.75}
+                midSize={0}
+                midIntensity={0}
+                bloom={0.4}
+                minPixelRatio={1}
+                maxPixelCount={2_500_000}
+              />
+            </Suspense>
+          ) : null}
+          <div className="absolute inset-0" style={{ backgroundImage: AIRGLOW }} />
         </div>
-      ) : null}
+      </div>
     </div>
   );
 }

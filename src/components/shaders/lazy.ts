@@ -9,4 +9,4 @@ import { lazy } from 'react';
 export const StaticRadialGradient = lazy(() =>
   import('@paper-design/shaders-react').then((m) => ({ default: m.StaticRadialGradient })),
 );
-export const GrainGradient = lazy(() => import('@paper-design/shaders-react').then((m) => ({ default: m.GrainGradient })));
+export const GodRays = lazy(() => import('@paper-design/shaders-react').then((m) => ({ default: m.GodRays })));
