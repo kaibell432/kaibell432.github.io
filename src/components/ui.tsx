@@ -23,7 +23,7 @@ export const button = {
   /** The action on a bone ground: the keyline is ink. */
   primaryOnBone: cn(buttonBase, 'border-ink bg-signal text-on-signal [--keyline:var(--color-ink)]'),
   /** Compact action for the header. Sets no display, so callers choose it. */
-  primaryCompact: cn(buttonCore, 'h-9 px-3.5 border-2 border-signal bg-signal text-on-signal [--keyline:var(--color-on-chassis)]'),
+  primaryCompact: cn(buttonCore, 'h-11 px-4 md:h-9 md:px-3.5 border-2 border-signal bg-signal text-on-signal [--keyline:var(--color-on-chassis)]'),
   ghostChassis: cn(buttonBase, 'border-on-chassis/40 text-on-chassis hover:border-on-chassis'),
   ghostBone: cn(buttonBase, 'border-ink text-ink'),
   /** A bone plate on the chassis. */
@@ -231,7 +231,7 @@ export function Toaster() {
               </div>
               <Toast.Close
                 aria-label="Dismiss"
-                className="-m-1 grid size-7 shrink-0 place-items-center text-on-chassis-subtle hover:text-on-chassis"
+                className="-m-2 grid size-11 shrink-0 place-items-center text-on-chassis-subtle hover:text-on-chassis"
               >
                 <Cross2Icon aria-hidden />
               </Toast.Close>
