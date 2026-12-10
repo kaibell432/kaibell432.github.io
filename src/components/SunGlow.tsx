@@ -1,5 +1,5 @@
 import { Suspense, useMemo, type CSSProperties } from 'react';
-import { PulsingBorder } from './shaders/lazy';
+import { GrainyPulsingBorder } from './shaders/lazy';
 import { usePrefersReducedMotion } from '../hooks';
 import { cn } from './ui';
 import { token, toHex, useShaderGate } from './shaders/gate';
@@ -31,8 +31,9 @@ const FALLBACK = [
  * with Paper's PulsingBorder as a circle on the globe's rim. Its spots of colour
  * drift around the edge (so the light gathers on parts of the rim and moves, rather
  * than making an even ring), and its smoke throws faint wisps up off it. The
- * settings start from Paper's own "Northern lights" preset, with a thinner line
- * and the brand colours: ultramarine, the brighter signal blue, vermilion, and
+ * settings start from Paper's own "Northern lights" preset, with a thinner line,
+ * a little more intensity and bloom, film grain written into the same shader
+ * (GrainyPulsingBorder; `grain` sets its strength), and the brand colours: ultramarine, the brighter signal blue, vermilion, and
  * ultramarine again so blue leads. No scarlet: the star keeps the only red.
  *
  * Paper runs the motion on its own clock and pauses it off screen and in hidden
@@ -63,7 +64,7 @@ export function SunGlow({ className }: { className?: string }) {
           style={{ width: `${BOX * 100}%` }}
         >
           <Suspense fallback={null}>
-            <PulsingBorder
+            <GrainyPulsingBorder
               className="size-full"
               colors={colors}
               colorBack="#00000000"
@@ -74,13 +75,14 @@ export function SunGlow({ className }: { className?: string }) {
               aspectRatio="square"
               thickness={0.2}
               softness={1}
-              intensity={0.1}
-              bloom={0.2}
+              intensity={0.2}
+              bloom={0.3}
               spots={4}
               spotSize={0.25}
               pulse={0}
               smoke={0.32}
               smokeSize={0.5}
+              grain={0.45}
               minPixelRatio={1}
               maxPixelCount={2_500_000}
             />

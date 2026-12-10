@@ -9,6 +9,5 @@ import { lazy } from 'react';
 export const StaticRadialGradient = lazy(() =>
   import('@paper-design/shaders-react').then((m) => ({ default: m.StaticRadialGradient })),
 );
-export const PulsingBorder = lazy(() =>
-  import('@paper-design/shaders-react').then((m) => ({ default: m.PulsingBorder })),
-);
+/** Paper's PulsingBorder with grain written into its shader (see GrainyPulsingBorder.tsx). */
+export const GrainyPulsingBorder = lazy(() => import('./GrainyPulsingBorder'));
