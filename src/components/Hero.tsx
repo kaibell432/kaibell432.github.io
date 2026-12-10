@@ -1,4 +1,4 @@
-import { useCallback, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { ArrowDownIcon, EnvelopeClosedIcon, GitHubLogoIcon, LinkedInLogoIcon } from '@radix-ui/react-icons';
 import { facts, profile, projects } from '../content';
 import { usePrefersReducedMotion, useScrollProgress, useStickyProgress } from '../hooks';
@@ -36,6 +36,10 @@ export function Hero() {
   const onGlobeError = useCallback(() => setNoGlobe(true), []);
   // The stacked chart below the globe is for reduced motion only; otherwise the descent's chart is the one.
   const reducedMotion = usePrefersReducedMotion();
+  const stageRef = useRef<HTMLDivElement>(null);
+  const plateRef = useRef<HTMLDivElement>(null);
+  const nameRef = useRef<HTMLHeadingElement>(null);
+  useNameFit(stageRef, plateRef, nameRef);
   const certified = facts.find((f) => f.label === 'Certified')!;
   const studied = facts.find((f) => f.label === 'Studied')!;
 
@@ -50,13 +54,14 @@ export function Hero() {
       <div className="relative flex flex-col overflow-clip lg:sticky lg:top-0 lg:h-svh motion-reduce:lg:static motion-reduce:lg:h-auto">
         <TopoBackground terrain="hero" parallax />
 
-        <div className="container-site container-hero relative grid flex-1 grid-cols-1 items-center gap-10 motion-reduce:lg:items-start min-h-0 pt-[5.75rem] pb-10 lg:grid-cols-12 lg:gap-8 lg:pt-[5.5rem] lg:pb-6">
+        <div ref={stageRef} className="container-site container-hero relative grid flex-1 grid-cols-1 items-center gap-10 motion-reduce:lg:items-start min-h-0 pt-[5.75rem] pb-10 lg:grid-cols-12 lg:gap-8 lg:pt-[5.5rem] lg:pb-6">
           {/* The spec plate. It eases up and back as the descent runs. */}
           <div
+            ref={plateRef}
             className="plate-in relative z-10 bg-bone text-ink lg:col-span-7 lg:translate-y-[calc(var(--p,0)*-3rem)]"
             style={d(0)}
           >
-            <div className="border-2 border-ink px-5 py-4 sm:p-7 lg:px-8 lg:py-6">
+            <div className="@container border-2 border-ink px-5 py-4 sm:p-7 lg:px-8 lg:py-6">
               <div className="flex items-center justify-between gap-4 border-b-2 border-ink pb-2.5 stamp">
                 <span className="whitespace-nowrap">Front end · Data</span>
                 {/* Phones get the short form, so the header stays on one line. */}
@@ -64,14 +69,22 @@ export function Hero() {
                 <span className="whitespace-nowrap max-sm:hidden">{profile.location}</span>
               </div>
 
-              <h1 className="mt-4 font-wide text-[clamp(3.25rem,min(11.5vw,14vh),9.5em)] leading-[0.8] font-black tracking-[-0.045em] uppercase [font-stretch:150%]">
+              {/*
+                The name is sized to the plate: "BELL" is 3.585em wide, so 27.5cqi (of the plate's inner width) runs it
+                edge to edge. On the pinned stage useNameFit also caps it (--name-cap) at the height the stage has left,
+                so a short window gets a smaller name rather than a plate that runs under the belt.
+              */}
+              <h1
+                ref={nameRef}
+                className="mt-3 font-wide text-[clamp(3.25rem,min(27.5cqi,var(--name-cap,14em)),14em)] leading-[0.8] font-black tracking-[-0.045em] uppercase [font-stretch:150%]"
+              >
                 Kai
                 <br />
                 Bell
               </h1>
 
               {/* Stamped fields: every value here is a fact from content.ts. */}
-              <dl className="mt-5 grid grid-cols-2 border-t-2 border-ink sm:grid-cols-6">
+              <dl className="mt-4 grid grid-cols-2 border-t-2 border-ink sm:grid-cols-6">
                 <Field label="Role" className="col-span-2 sm:col-span-3" delay={260}>
                   {profile.role}
                 </Field>
@@ -86,7 +99,7 @@ export function Hero() {
                 </Field>
               </dl>
 
-              <p className="mt-5 max-w-2xl text-[1.2rem] leading-snug font-semibold text-balance sm:text-[1.5em] lg:text-[1.4em]">
+              <p className="mt-4 max-w-2xl text-[1.2rem] leading-snug font-semibold text-balance sm:text-[1.5em] lg:text-[1.4em]">
                 I build React tools that make large geospatial datasets faster to work through.
               </p>
 
@@ -164,6 +177,58 @@ export function Hero() {
       </div>
     </section>
   );
+}
+
+/** When the hero is a pinned stage: wide screens with motion allowed. */
+const PINNED = '(min-width: 64rem) and (prefers-reduced-motion: no-preference)';
+
+/**
+ * Caps the hero name's size at the height the pinned stage has left for it. The
+ * stage's grid row has a fixed height (the viewport less the header room and the
+ * belt), and the plate must fit inside it. Only the name's size is free, and the
+ * name is two lines of 0.8 leading, so growing it by x grows the plate by 1.6x:
+ * the cap is the current size plus the spare height over 1.6. It is measured
+ * (rather than written as a formula) because the rest of the plate wraps to a
+ * different number of lines at each width. Re-measured whenever the stage or the
+ * plate resizes, and once the fonts load; setting the cap resizes the plate, but
+ * the next measurement gives the same cap, so it settles at once.
+ */
+function useNameFit(
+  stageRef: RefObject<HTMLDivElement | null>,
+  plateRef: RefObject<HTMLDivElement | null>,
+  nameRef: RefObject<HTMLHeadingElement | null>,
+) {
+  useLayoutEffect(() => {
+    const stage = stageRef.current;
+    const plate = plateRef.current;
+    const name = nameRef.current;
+    if (!stage || !plate || !name) return;
+    const mq = window.matchMedia(PINNED);
+
+    const fit = () => {
+      if (!mq.matches) {
+        name.style.removeProperty('--name-cap');
+        return;
+      }
+      const cs = getComputedStyle(stage);
+      const room = stage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      const size = parseFloat(getComputedStyle(name).fontSize);
+      const cap = Math.max(0, size + (room - plate.offsetHeight) / 1.6);
+      const prev = parseFloat(name.style.getPropertyValue('--name-cap'));
+      if (!(Math.abs(cap - prev) < 0.5)) name.style.setProperty('--name-cap', `${cap.toFixed(1)}px`);
+    };
+
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(stage);
+    ro.observe(plate);
+    mq.addEventListener('change', fit);
+    void document.fonts?.ready.then(fit);
+    return () => {
+      ro.disconnect();
+      mq.removeEventListener('change', fit);
+    };
+  }, [stageRef, plateRef, nameRef]);
 }
 
 function Field({
