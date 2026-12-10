@@ -33,7 +33,7 @@ export function Projects() {
                     href={`#project-${p.id}`}
                     aria-current={on ? 'location' : undefined}
                     className={cn(
-                      'flex gap-2.5 py-2.5 text-sm leading-snug font-semibold transition-colors duration-200 hover:text-ink',
+                      'flex gap-2.5 py-2.5 text-[0.8125rem] leading-snug font-semibold transition-colors duration-200 hover:text-ink',
                       on ? 'text-ink' : 'text-ink-muted',
                     )}
                   >
@@ -105,7 +105,7 @@ function ProjectPlate({ project: p }: { project: Project }) {
                 {/* Stretched trigger: the whole plate opens the details. */}
                 <Dialog.Trigger
                   className={cn(
-                    "inline-flex items-center gap-2 font-display text-sm font-bold tracking-[0.04em] uppercase [font-stretch:120%] after:absolute after:inset-0 after:content-[''] focus-visible:outline-none",
+                    "inline-flex items-center gap-2 font-display text-[0.8125rem] font-bold tracking-[0.04em] uppercase [font-stretch:120%] after:absolute after:inset-0 after:content-[''] focus-visible:outline-none",
                     kbr ? 'text-signal-ink' : 'text-signal-text',
                   )}
                 >
@@ -119,7 +119,7 @@ function ProjectPlate({ project: p }: { project: Project }) {
                     link={link}
                     title={p.title}
                     className={cn(
-                      'relative z-10 inline-flex items-center gap-1 text-sm font-semibold underline-offset-4 hover:underline',
+                      'relative z-10 inline-flex items-center gap-1 text-[0.8125rem] font-semibold underline-offset-4 hover:underline',
                       kbr ? 'text-on-chassis' : 'text-ink',
                     )}
                   />
@@ -171,7 +171,7 @@ function ProjectDialog({ project: p }: { project: Project }) {
             <InlineList className="mt-6" label="Built with" items={p.stack} />
 
             {p.note ? (
-              <p className="mt-6 flex items-start gap-2.5 border border-ink/30 bg-bone-2 p-3.5 text-sm text-ink-muted">
+              <p className="mt-6 flex items-start gap-2.5 border border-ink/30 bg-bone-2 p-3.5 text-[0.8125rem] text-ink-muted">
                 <LockClosedIcon aria-hidden className="mt-0.5 shrink-0" />
                 {p.note}
               </p>

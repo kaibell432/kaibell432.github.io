@@ -51,7 +51,7 @@ export function InlineList({
       aria-label={label}
       className={cn(
         'flex flex-wrap items-center gap-x-2.5 gap-y-1.5',
-        mono ? 'font-mono text-[0.75rem] [font-stretch:90%]' : 'text-base',
+        mono ? 'font-mono text-[0.8125rem] [font-stretch:90%]' : 'text-base',
         tone === 'chassis' ? 'text-on-chassis-muted' : mono ? 'text-ink-muted' : 'text-ink',
         className,
       )}
@@ -103,7 +103,7 @@ export function Section({
   return (
     <section
       id={id}
-      aria-labelledby={`${id}-title`}
+      aria-labelledby={`${id}-label ${id}-title`}
       className={cn(
         'relative py-20 sm:py-28',
         bone ? 'bg-bone text-ink' : 'bg-chassis text-on-chassis',
@@ -115,8 +115,9 @@ export function Section({
         <div ref={headerRef} className="reveal mb-12 sm:mb-16">
           <div className={cn('rule-draw h-0.5', bone ? 'bg-ink' : 'bg-on-chassis')} />
           <div className="mt-6 grid grid-cols-1 gap-x-8 gap-y-3 lg:grid-cols-[12rem_minmax(0,1fr)]">
-            {/* The section's name, held in the margin beside the heading. */}
-            <p aria-hidden className={cn('stamp lg:pt-3', bone ? 'text-ink-muted' : 'text-on-chassis-subtle')}>
+            {/* The section's name, held in the margin beside the heading. It leads the
+                landmark's accessible name (label first, then the heading). */}
+            <p id={`${id}-label`} className={cn('stamp lg:pt-3', bone ? 'text-ink-muted' : 'text-on-chassis-subtle')}>
               {label}
             </p>
             <div className="min-w-0">
@@ -200,7 +201,7 @@ export function Toaster() {
               <CheckIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-signal-ink" />
               <div className="min-w-0 flex-1">
                 <Toast.Title className="stamp text-on-chassis" />
-                <Toast.Description className="mt-1 text-sm break-words text-on-chassis-muted" />
+                <Toast.Description className="mt-1 text-[0.8125rem] break-words text-on-chassis-muted" />
               </div>
               <Toast.Close
                 aria-label="Dismiss"

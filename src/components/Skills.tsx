@@ -27,7 +27,7 @@ export function Skills() {
               </h3>
               <ul className="px-5 py-4">
                 {group.items.map((item) => (
-                  <li key={item} className="border-b border-dashed border-on-chassis/15 py-1.5 text-[0.95rem] font-medium last:border-0">
+                  <li key={item} className="border-b border-dashed border-on-chassis/15 py-1.5 text-base font-medium last:border-0">
                     {item}
                   </li>
                 ))}
@@ -39,61 +39,65 @@ export function Skills() {
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:items-start">
           <article
             style={educationRest ? ({ '--education-rest': `${educationRest}px` } as CSSProperties) : undefined}
-            className="relative flex flex-col border-2 border-bone bg-bone p-6 text-ink sm:p-8 lg:min-h-(--education-rest)"
+            className="relative flex flex-col border-2 border-bone bg-bone text-ink lg:min-h-(--education-rest)"
           >
-            <CornerTag icon={legend.certified}>
+            <PlateHeader icon={legend.certified} className="border-ink text-ink-muted">
               Certification
-            </CornerTag>
-            <h3 className="mt-5 font-wide text-2xl leading-[1.05] font-extrabold tracking-[-0.02em] text-balance">{certification.name}</h3>
-            <p className="mt-3 stamp text-ink-muted">
-              {certification.issuer} · {certification.code}
-            </p>
-            <p className="mt-4 mb-6 max-w-[60ch] text-sm leading-relaxed text-pretty text-ink-muted">{certification.description}</p>
-            <div className="mt-auto flex flex-wrap items-end justify-between gap-4 border-t-2 border-ink pt-4">
-              <div>
-                <p className="stamp text-ink-muted">
-                  Issued {certification.issued} · Valid through {certification.expires}
-                </p>
+            </PlateHeader>
+            <div className="flex flex-1 flex-col p-6 sm:p-8">
+              <h3 className="font-wide text-2xl leading-[1.05] font-extrabold tracking-[-0.02em] text-balance">{certification.name}</h3>
+              <p className="mt-3 stamp text-ink-muted">
+                {certification.issuer} · {certification.code}
+              </p>
+              <p className="mt-4 mb-6 max-w-[60ch] text-base leading-relaxed text-pretty text-ink-muted">{certification.description}</p>
+              <div className="mt-auto flex flex-wrap items-end justify-between gap-4 border-t-2 border-ink pt-4">
+                <div>
+                  <p className="stamp text-ink-muted">
+                    Issued {certification.issued} · Valid through {certification.expires}
+                  </p>
+                </div>
+                <a
+                  href={certification.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-[0.8125rem] font-bold text-signal-text underline-offset-4 hover:underline"
+                >
+                  Verify on Credly
+                  <ArrowTopRightIcon aria-hidden />
+                </a>
               </div>
-              <a
-                href={certification.url}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 text-sm font-bold text-signal-text underline-offset-4 hover:underline"
-              >
-                Verify on Credly
-                <ArrowTopRightIcon aria-hidden />
-              </a>
             </div>
           </article>
 
-          <article ref={educationRef} className="relative border-2 border-on-chassis/30 bg-chassis-2 p-6 sm:p-8">
-            <CornerTag icon={legend.studied} tone="chassis">
+          <article ref={educationRef} className="relative border-2 border-on-chassis/30 bg-chassis-2">
+            <PlateHeader icon={legend.studied} className="border-on-chassis/25 text-on-chassis-muted">
               Education
-            </CornerTag>
-            <h3 className="mt-5 font-wide text-2xl leading-[1.05] font-extrabold tracking-[-0.02em] text-balance">{education.school}</h3>
-            <p className="mt-2 text-on-chassis-muted">
-              {education.degree} · {education.location}
-            </p>
-            <p className="mt-1.5 stamp text-on-chassis-subtle">{education.graduated}</p>
+            </PlateHeader>
+            <div className="p-6 sm:p-8">
+              <h3 className="font-wide text-2xl leading-[1.05] font-extrabold tracking-[-0.02em] text-balance">{education.school}</h3>
+              <p className="mt-2 text-on-chassis-muted">
+                {education.degree} · {education.location}
+              </p>
+              <p className="mt-1.5 stamp text-on-chassis-subtle">{education.graduated}</p>
 
-            <Accordion.Root className="mt-6 border-t-2 border-on-chassis/30">
-              <CourseItem title="Relevant coursework">
-                <InlineList tone="chassis" mono={false} className="text-[0.95rem]" items={education.coursework} />
-              </CourseItem>
-              {education.highlights.map((h) => (
-                <CourseItem key={h.course} title={h.course}>
-                  <ul className="space-y-2">
-                    {h.bullets.map((b) => (
-                      <li key={b.slice(0, 32)} className="flex gap-3 text-sm leading-relaxed text-pretty text-on-chassis-muted">
-                        <span aria-hidden className="mt-[0.55em] size-1.5 shrink-0 bg-on-chassis/50" />
-                        <span>{b}</span>
-                      </li>
-                    ))}
-                  </ul>
+              <Accordion.Root className="mt-6 border-t-2 border-on-chassis/30">
+                <CourseItem title="Relevant coursework">
+                  <InlineList tone="chassis" mono={false} items={education.coursework} />
                 </CourseItem>
-              ))}
-            </Accordion.Root>
+                {education.highlights.map((h) => (
+                  <CourseItem key={h.course} title={h.course}>
+                    <ul className="space-y-2">
+                      {h.bullets.map((b) => (
+                        <li key={b.slice(0, 32)} className="flex gap-3 text-base leading-relaxed text-pretty text-on-chassis-muted">
+                          <span aria-hidden className="mt-[0.55em] size-1.5 shrink-0 bg-on-chassis/50" />
+                          <span>{b}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </CourseItem>
+                ))}
+              </Accordion.Root>
+            </div>
           </article>
         </div>
       </div>
@@ -123,27 +127,22 @@ function CourseItem({ title, children }: { title: string; children: ReactNode })
   );
 }
 
-/** A plate's category tag: legend symbol and name, stamped in the corner. */
-function CornerTag({
+/** A plate's ruled header, as on a project plate: a 2px rule beneath the category stamped in mono. */
+function PlateHeader({
   icon: Icon,
-  tone = 'bone',
-  signal = false,
+  className,
   children,
 }: {
   icon: (typeof legend)[keyof typeof legend];
-  tone?: 'bone' | 'chassis';
-  signal?: boolean;
+  className?: string;
   children: ReactNode;
 }) {
   return (
-    <p
-      className={cn(
-        'inline-flex items-center gap-1.5 self-start px-2 py-1 stamp',
-        signal ? 'bg-signal text-on-signal' : tone === 'chassis' ? 'bg-on-chassis text-chassis' : 'bg-ink text-bone',
-      )}
-    >
-      <Icon aria-hidden className="size-3.5 shrink-0" />
-      {children}
-    </p>
+    <header className={cn('flex items-center gap-3 border-b-2 px-6 py-2.5 sm:px-8', className)}>
+      <p className="flex items-center gap-1.5 stamp">
+        <Icon aria-hidden className="size-3 shrink-0" />
+        {children}
+      </p>
+    </header>
   );
 }
