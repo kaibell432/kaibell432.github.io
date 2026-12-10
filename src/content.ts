@@ -64,7 +64,7 @@ export const about = {
   paragraphs: [
     'I studied computer science at the University of Virginia and graduated in 2024. I gravitated toward the places where software meets data: R and Python for analysis, Django and Node for the web, and a machine-learning project that predicted wildfire size from 1.88 million U.S. fire records.',
     'My first role after school was at Enabled Intelligence, labeling geospatial imagery, full-motion video, and SAR data used to train AI models for government programs. I moved into quality control, where the job was finding the patterns behind annotation errors and turning them into better guidelines and training, not just fixing individual labels.',
-    'Now I’m an Associate Technical Professional at KBR, working alongside a team of systems engineers. My part is the software: React apps that sit on top of SharePoint and high-volume geospatial data sources, with AI built in so large datasets are faster to work through.',
+    'Now I’m an Associate Technical Professional at KBR, working alongside a team of systems engineers. My part is the software: React apps that sit on top of SharePoint and high-volume geospatial data sources, with AI features that help analysts sift through large datasets.',
   ],
   focus: [
     {
@@ -80,7 +80,7 @@ export const about = {
     {
       icon: MagicWandIcon,
       title: 'AI in the workflow',
-      body: 'Building AI into tools so large datasets are faster to work through.',
+      body: 'Adding model-assisted analysis and reliable JSON parsing to data workflows.',
     },
     {
       icon: TargetIcon,
@@ -118,7 +118,7 @@ export const experience: Job[] = [
         start: 'Aug 2026',
         end: 'Present',
         bullets: [
-          'Built a React front end for a high-volume geospatial data source API, with AI that helps analyze what it returns, composed from Base UI components and styled with Tailwind CSS.',
+          'Built a React front end for a high-volume geospatial API using Base UI and Tailwind CSS, with AI to help analyze returned data.',
           'Built a data repository interface in React and Fluent UI that integrates with SharePoint’s API.',
           'Work alongside systems engineering teams supporting national security programs.',
         ],
@@ -135,7 +135,7 @@ export const experience: Job[] = [
         start: 'Apr 2026',
         end: 'Aug 2026',
         bullets: [
-          'Audited geospatial annotations from a large annotation team against project guidelines, keeping training data accurate and consistent for government AI/ML programs.',
+          'Audited geospatial annotations across a large team against project guidelines, keeping government AI/ML training data accurate and consistent.',
           'Analyzed recurring error patterns across annotation batches to surface systemic issues, giving annotators targeted feedback that reduced downstream rework.',
           'Worked with QA and training teams to turn error trends into updated guidelines and training materials.',
         ],
@@ -184,9 +184,9 @@ export const projects: Project[] = [
     summary:
       'Lets analysts work through a high-volume geospatial data source, with AI that helps analyze what comes back.',
     details: [
-      'Front end built in React, composed from Base UI’s unstyled components and styled with Tailwind CSS.',
-      'Pulls from a large-volume geospatial data source API.',
-      'Uses AI to help analyze the data it returns.',
+      'Built in React with Base UI’s unstyled primitives and Tailwind CSS.',
+      'Connects to a high-volume geospatial data API for analyst review.',
+      'Builds AI analysis directly into the review workflow.',
     ],
     stack: ['React', 'Base UI', 'Tailwind CSS', 'Geospatial API', 'AI'],
     note: INTERNAL_NOTE,
@@ -198,7 +198,7 @@ export const projects: Project[] = [
     year: '2026',
     icon: ArchiveIcon,
     kind: 'work',
-    summary: 'Lets analysts browse, manage, subscribe, and upload to a data repository that lives in SharePoint, through its API.',
+    summary: 'Lets analysts browse, upload to, manage, and subscribe to a SharePoint-backed data repository via its API.',
     details: [
       'React front end built with Microsoft’s Fluent UI component library.',
       'Integrates with SharePoint’s API as the backing data store.',
@@ -218,8 +218,7 @@ export const projects: Project[] = [
     details: [
       'Prompts an AI model to return meal plans as JSON, with parsing and error correction so malformed output doesn’t break the app.',
       'React front end, with a Node.js and Express back end serving RESTful endpoints and MongoDB Atlas for storage.',
-      'Refactored for performance and iterated on prompts to make the AI’s output more reliable.',
-      'Next up: Google sign-in for user accounts and a recipe API for linking to full recipes.',
+      'Iterated on prompt design to make the model’s structured output more reliable.',
     ],
     stack: ['React', 'Node.js', 'Express', 'MongoDB Atlas', 'AI'],
     links: [
@@ -254,13 +253,13 @@ export const projects: Project[] = [
   {
     id: 'ski-hotels',
     title: 'Ski hotel value analysis',
-    context: 'UVA · STAT 1601 · 2-person team',
+    context: 'UVA · STAT 1601',
     icon: BarChartIcon,
     kind: 'academic',
     summary:
-      'Which ski hotel gets you the most slope for the money? An R ranking by price, total slope length and distance to the nearest slope.',
+      'Which ski hotel gets you the most slope for the money? An R ranking by price, total slope length, and distance to the nearest slope.',
     details: [
-      'Cleaned and reshaped a Kaggle dataset of ski hotels in R.',
+      'Cleaned and reshaped a Kaggle dataset of ski hotels in R with a teammate.',
       'Ranked hotels on value metrics including price, total slope length, and distance to the nearest slope.',
       'Presented the findings through visualizations and a detailed written report.',
     ],
@@ -333,7 +332,7 @@ export const education = {
     {
       course: 'Internet Scale Applications',
       bullets: [
-        'Methods for building large-scale websites: performance engineering, scaling, security, and large-team engineering.',
+        'Studied performance, scaling, security, and team workflows for large-scale web applications.',
         'Built small scalable web apps with HTML/CSS, JavaScript, Node.js, MongoDB, Docker, Apache, and Git.',
       ],
     },

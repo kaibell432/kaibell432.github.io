@@ -5,7 +5,10 @@ import { cn } from './ui';
 const STAR = 'M50 0 C53 30 56 44 100 50 C56 56 53 70 50 100 C47 70 44 56 0 50 C44 44 47 30 50 0Z';
 
 /** How many times finer than the screen the tailed star is drawn before the browser scales it down. */
-const SUPERSAMPLE = 8;
+const SUPERSAMPLE = 4;
+
+/** Maximum width or height (in px) for the offscreen supersampled mask canvas. */
+const MAX_DIM = 1400;
 
 /**
  * The tailed star as one closed bezier path, drawn like pen-tool curves around six
@@ -101,7 +104,10 @@ export function StarMark({
     const draw = () => {
       // offsetWidth is the laid-out width, unaffected by the bloom's scale.
       const dpr = window.devicePixelRatio || 1;
-      setMask(starMask(h, el.offsetWidth * dpr * SUPERSAMPLE));
+      const superSample = dpr >= 2 ? 2 : SUPERSAMPLE;
+      const baseW = el.offsetWidth * dpr;
+      const scale = Math.min(superSample, MAX_DIM / Math.max(baseW, (baseW * h) / 100, 1));
+      setMask(starMask(h, baseW * scale));
       // Redraw if the page is zoomed or moved to a screen with a different pixel density.
       mq?.removeEventListener('change', draw);
       mq = window.matchMedia(`(resolution: ${dpr}dppx)`);

@@ -16,7 +16,7 @@ export function Contact() {
   const [copied, setCopied] = useState(false);
   const signRef = useReveal<HTMLDivElement>();
   const copiedTimer = useRef<number | undefined>(undefined);
-  const [plateRef, plateState] = useShaderGate<HTMLDivElement>();
+  const [plateRef, plateState, tier] = useShaderGate<HTMLDivElement>();
 
   // The plate's colours, resolved from the theme tokens once the shader is due to mount.
   const plateColors = useMemo(() => {
@@ -92,6 +92,8 @@ export function Contact() {
                   distortion={0}
                   grainMixer={0.7}
                   grainOverlay={0}
+                  minPixelRatio={1}
+                  maxPixelCount={tier === 'high' ? 420_000 : 200_000}
                 />
               </Suspense>
             ) : null}

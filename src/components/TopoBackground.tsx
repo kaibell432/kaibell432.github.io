@@ -3,6 +3,7 @@
  * Each "hill" is a stack of closed, wobbly rings drawn as smooth
  * Catmull-Rom curves.
  */
+import { usePrefersReducedMotion } from '../hooks';
 import { cn } from './ui';
 
 export type Point = [number, number];
@@ -106,14 +107,11 @@ export function TopoBackground({
   parallax?: boolean;
   className?: string;
 }) {
+  const reducedMotion = usePrefersReducedMotion();
   const contours = SETS[terrain]!;
   const stroke = tone === 'chassis' ? 'var(--color-on-chassis)' : 'var(--color-ink)';
   const layer = (near: boolean) => (
-    <g
-      fill="none"
-      stroke={stroke}
-      style={parallax ? { translate: `0 calc(var(--p, 0) * ${near ? -90 : -30}px)` } : undefined}
-    >
+    <g fill="none" stroke={stroke}>
       {contours
         .filter((c) => c.near === near)
         .map((c) => (
@@ -127,6 +125,31 @@ export function TopoBackground({
         ))}
     </g>
   );
+  if (parallax) {
+    return (
+      <>
+        {[false, true].map((near) => (
+          <svg
+            key={String(near)}
+            aria-hidden
+            className={cn('deco pointer-events-none absolute inset-0 size-full motion-reduce:transform-none', className)}
+            viewBox="0 0 1200 800"
+            preserveAspectRatio="xMidYMid slice"
+            style={
+              reducedMotion
+                ? undefined
+                : {
+                    transform: `translate3d(0, calc(var(--p, 0) * ${near ? -90 : -30}px), 0)`,
+                    willChange: 'transform',
+                  }
+            }
+          >
+            {layer(near)}
+          </svg>
+        ))}
+      </>
+    );
+  }
   return (
     <svg
       aria-hidden
