@@ -2,8 +2,8 @@ import { profile } from '../content';
 import { cn } from './ui';
 
 /**
- * Kai's photo as a plate figure: square, under a halftone screen (from the eye
- * poster), with registration crop marks at the corners. Hovering lifts the screen.
+ * Kai's photo as a plate figure: square, in greyscale, with registration crop marks
+ * at the corners. Hovering brings the colour up.
  */
 export function Portrait({ className }: { className?: string }) {
   const corner = 'absolute size-5 border-ink';
@@ -23,7 +23,6 @@ export function Portrait({ className }: { className?: string }) {
           decoding="async"
           className="size-full object-cover grayscale contrast-[1.08] transition-[filter] duration-500 ease-out-expo group-hover:grayscale-0"
         />
-        <div aria-hidden className="dot-screen absolute inset-0 opacity-45 transition-opacity duration-500 ease-out-expo group-hover:opacity-0" />
       </div>
       <figcaption className="mt-3 flex justify-between stamp text-ink-muted">
         <span>{profile.name}</span>

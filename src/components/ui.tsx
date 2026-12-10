@@ -1,5 +1,6 @@
 import { type ReactNode } from 'react';
 import { Toast } from '@base-ui/react/toast';
+import { Toolbar } from '@base-ui/react/toolbar';
 import { Tooltip } from '@base-ui/react/tooltip';
 import { CheckIcon, Cross2Icon } from '@radix-ui/react-icons';
 import { useReveal } from '../hooks';
@@ -51,7 +52,7 @@ export function InlineList({
       aria-label={label}
       className={cn(
         'flex flex-wrap items-center gap-x-2.5 gap-y-1.5',
-        mono ? 'font-mono text-[0.75rem] [font-stretch:90%]' : 'text-base',
+        mono ? 'font-mono text-[0.8125rem] [font-stretch:90%]' : 'text-base',
         tone === 'chassis' ? 'text-on-chassis-muted' : mono ? 'text-ink-muted' : 'text-ink',
         className,
       )}
@@ -103,7 +104,7 @@ export function Section({
   return (
     <section
       id={id}
-      aria-labelledby={`${id}-title`}
+      aria-labelledby={`${id}-label ${id}-title`}
       className={cn(
         'relative py-20 sm:py-28',
         bone ? 'bg-bone text-ink' : 'bg-chassis text-on-chassis',
@@ -115,8 +116,9 @@ export function Section({
         <div ref={headerRef} className="reveal mb-12 sm:mb-16">
           <div className={cn('rule-draw h-0.5', bone ? 'bg-ink' : 'bg-on-chassis')} />
           <div className="mt-6 grid grid-cols-1 gap-x-8 gap-y-3 lg:grid-cols-[12rem_minmax(0,1fr)]">
-            {/* The section's name, held in the margin beside the heading. */}
-            <p aria-hidden className={cn('stamp lg:pt-3', bone ? 'text-ink-muted' : 'text-on-chassis-subtle')}>
+            {/* The section's name, held in the margin beside the heading. It leads the
+                landmark's accessible name (label first, then the heading). */}
+            <p id={`${id}-label`} className={cn('stamp lg:pt-3', bone ? 'text-ink-muted' : 'text-on-chassis-subtle')}>
               {label}
             </p>
             <div className="min-w-0">
@@ -144,33 +146,58 @@ export const tooltipPopup =
   'bg-bone px-2 py-1 stamp text-ink origin-[var(--transform-origin)] transition-[transform,opacity] duration-150 data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:scale-95 data-ending-style:opacity-0 data-instant:transition-none';
 
 /** Icon-only link with an accessible name and a Base UI tooltip. */
+const JOINED_CELL =
+  'grid aspect-square h-full place-items-center text-ink transition-colors duration-150 hover:bg-ink hover:text-bone focus-visible:bg-ink focus-visible:text-bone focus-visible:outline-none';
+
+/**
+ * A row of joined icon links on bone: one 2px ink plate, the height of a button,
+ * split by ink rules. It is a Base UI Toolbar, so the row is one tab stop and the
+ * arrow keys move between its links; fill it with `IconLink joined`.
+ */
+export function IconStrip({ children, label, className }: { children: ReactNode; label: string; className?: string }) {
+  return (
+    <Toolbar.Root aria-label={label} className={cn('flex h-12 divide-x-2 divide-ink border-2 border-ink', className)}>
+      {children}
+    </Toolbar.Root>
+  );
+}
+
 export function IconLink({
   href,
   label,
   children,
   tone = 'chassis',
+  joined = false,
 }: {
   href: string;
   label: string;
   children: ReactNode;
   tone?: Tone;
+  /** One cell of an IconStrip (rendered as its Toolbar.Link): no edge of its own, and hover inverts the cell instead of lifting it. */
+  joined?: boolean;
 }) {
-  const external = href.startsWith('http');
+  const linkProps = {
+    href,
+    'aria-label': label,
+    ...(href.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {}),
+  };
   return (
     <Tooltip.Root>
       <Tooltip.Trigger
         render={
-          <a
-            href={href}
-            aria-label={label}
-            {...(external ? { target: '_blank', rel: 'noreferrer' } : {})}
-            className={cn(
-              'grid size-12 place-items-center border-2 transition-[translate,box-shadow,color,border-color] duration-150 hover:keyline focus-visible:keyline focus-visible:outline-none',
-              tone === 'chassis'
-                ? 'border-on-chassis/25 text-on-chassis-muted hover:border-on-chassis hover:text-on-chassis [--keyline:var(--color-signal)]'
-                : 'border-ink/30 text-ink hover:border-ink [--keyline:var(--color-signal)]',
-            )}
-          />
+          joined ? (
+            <Toolbar.Link {...linkProps} className={JOINED_CELL} />
+          ) : (
+            <a
+              {...linkProps}
+              className={cn(
+                'grid size-12 place-items-center border-2 transition-[translate,box-shadow,color,border-color] duration-150 hover:keyline focus-visible:keyline focus-visible:outline-none',
+                tone === 'chassis'
+                  ? 'border-on-chassis/25 text-on-chassis-muted hover:border-on-chassis hover:text-on-chassis [--keyline:var(--color-signal)]'
+                  : 'border-ink/30 text-ink hover:border-ink [--keyline:var(--color-signal)]',
+              )}
+            />
+          )
         }
       >
         {children}
@@ -200,7 +227,7 @@ export function Toaster() {
               <CheckIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-signal-ink" />
               <div className="min-w-0 flex-1">
                 <Toast.Title className="stamp text-on-chassis" />
-                <Toast.Description className="mt-1 text-sm break-words text-on-chassis-muted" />
+                <Toast.Description className="mt-1 text-[0.8125rem] break-words text-on-chassis-muted" />
               </div>
               <Toast.Close
                 aria-label="Dismiss"

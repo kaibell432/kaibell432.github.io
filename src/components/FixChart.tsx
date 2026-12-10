@@ -1,6 +1,7 @@
 import { useId, type CSSProperties } from 'react';
+import { geoOrthographic, geoPath } from 'd3-geo';
 import { fixes } from '../content';
-import { LAND, POTOMAC } from './fixGeo';
+import { BORDER_SHAPE, COAST_SHAPE, DESCENT_ZOOM, GLOBE_SPHERE, LAND_SHAPE, POTOMAC } from './fixGeo';
 import { StarMark } from './StarMark';
 import { cn } from './ui';
 
@@ -14,28 +15,35 @@ import { cn } from './ui';
  * the reticle's arc. It is centred on
  * the DC fix, so when the hero's descent dissolves the globe into it the red star
  * stays where it is.
+ *
+ * It is drawn on the same sphere as the globe: an orthographic projection (d3-geo)
+ * looking straight down on DC with north up, which is what cobe's last frame is.
+ * The globe's final frame puts DC at the centre of a sphere GLOBE_RADIUS across
+ * (in chart units); the chart is that same view magnified, so it shares the
+ * globe's centre, orientation and curvature, with only the scale differing
+ * (the globe's dots cannot resolve fixes this close together).
  */
 
 const [LAT0, LON0] = fixes[0]!.location;
-const KX = Math.cos(LAT0 * (Math.PI / 180));
-/** Chart radius in degrees of latitude: wide enough to hold Charlottesville. */
-const R = 1.62;
 const VIEW = 324;
-const S = VIEW / (2 * R);
+/** The globe's sphere at the end of the descent, in chart units: cobe's 0.8 of the half-width, times its final scale. */
+const GLOBE_RADIUS = GLOBE_SPHERE * (1 + DESCENT_ZOOM) * (VIEW / 2);
+/** How much more the chart magnifies than the globe's last frame. Sets the chart's reach: about 1.63 degrees (180 km) from DC to its edge. */
+const MAGNIFY = 10;
+const SCALE = GLOBE_RADIUS * MAGNIFY;
+
+const projection = geoOrthographic().rotate([-LON0, -LAT0]).translate([VIEW / 2, VIEW / 2]).scale(SCALE);
+const toPath = geoPath(projection).digits(1);
 
 /** Latitude and longitude to chart units (0 to VIEW, north up). */
-const project = ([lat, lon]: [number, number]): [number, number] => [
-  ((lon - LON0) * KX + R) * S,
-  (LAT0 - lat + R) * S,
-];
+const project = ([lat, lon]: [number, number]): [number, number] => projection([lon, lat])!;
 
 const POINTS = fixes.map((f) => project(f.location));
-const line = (pts: [number, number][], close = false) =>
-  pts.map(([lon, lat], i) => `${i ? 'L' : 'M'}${project([lat, lon]).map((v) => v.toFixed(1)).join(' ')}`).join('') + (close ? 'Z' : '');
-const LAND_PATHS = LAND.map((s) => ({ name: s.name, d: s.rings.map((r) => line(r, true)).join('') }));
-const LAND_ALL = LAND_PATHS.map((l) => l.d).join('');
+const LAND_D = toPath(LAND_SHAPE) ?? '';
+const COAST_D = toPath(COAST_SHAPE) ?? '';
+const BORDER_D = toPath(BORDER_SHAPE) ?? '';
 // Upstream of tidewater only: the Maryland-Virginia lines out on the Delmarva peninsula are dry land.
-const RIVER = POTOMAC.filter((l) => l[0]![0] < -76.5).map((l) => line(l)).join('');
+const RIVER = toPath({ type: 'MultiLineString', coordinates: POTOMAC.filter((l) => l[0]![0] < -76.5) }) ?? '';
 
 /**
  * Kai's route by road, from Charlottesville up US 29 to Gainesville, then east on
@@ -48,7 +56,7 @@ const US29: [number, number][] = [
 const I66: [number, number][] = [
   [-77.61, 38.8], [-77.43, 38.84], [-77.3, 38.87], [-77.1711, 38.8823], [-77.06, 38.893], [-77.0369, 38.9072],
 ];
-const ROUTE = line([...US29, ...I66.slice(1)]);
+const ROUTE = toPath({ type: 'LineString', coordinates: [...US29, ...I66.slice(1)] }) ?? '';
 
 /** Only two place names: enough to say where this is without crowding a small sheet. */
 const PLACES: { text: string; at: [number, number] }[] = [
@@ -60,13 +68,14 @@ const pct = ([x, y]: [number, number]): CSSProperties => ({ left: `${(x / VIEW) 
 /** Where each label sits against its point, so DC and Falls Church never collide. */
 const LABEL: Record<string, string> = {
   base: 'left-2.5 -top-1 -translate-y-full',
-  ei: 'right-2.5 top-1.5 text-right',
+  // Left of the point on wide sheets; under it below sm, where the plate would otherwise run out past the chart's edge.
+  ei: 'right-2.5 top-1.5 text-right max-sm:top-2.5 max-sm:right-auto max-sm:left-0 max-sm:-translate-x-1/2 max-sm:text-center',
   uva: 'left-3 -translate-y-1/2',
 };
 const SHORT: Record<string, string> = { base: 'DC', ei: 'Falls Church', uva: 'Charlottesville' };
 
-/** 50 km in chart units, for the scale bar. */
-const KM50 = (50 / 111.32) * S;
+/** 50 km in chart units, for the scale bar: the projection's scale is per radian of arc at the centre (mean Earth radius 6371 km). */
+const KM50 = (50 / 6371) * SCALE;
 
 export function FixChart({ className }: { className?: string }) {
   const sheet = useId();
@@ -96,21 +105,15 @@ export function FixChart({ className }: { className?: string }) {
         <circle cx={VIEW / 2} cy={VIEW / 2} r={VIEW / 2} fill="var(--color-globe-sphere)" />
         <g clipPath={`url(#${CSS.escape(sheet)})`}>
           {/*
-            Land, legibly: a crisp grey coastline (stroke every state, then fill over it, so
-            only the outer half of the stroke survives on the coast and the shared borders are
-            covered), a faint grey tint so land reads as an area, and the globe's dots dimmed
-            to texture.
+            Land, legibly: a faint grey tint so land reads as an area, the globe's dots dimmed
+            to texture, and a crisp grey coastline (only the edges one state uses, so the
+            borders between states are not outlined as coast).
           */}
-          <path d={LAND_ALL} fill="none" stroke="var(--color-bone)" strokeOpacity="0.7" strokeWidth="2" strokeLinejoin="round" />
-          <path d={LAND_ALL} fill="var(--color-globe-sphere)" />
-          <path d={LAND_ALL} fill="var(--color-bone)" fillOpacity="0.06" />
-          <path d={LAND_ALL} fill={`url(#${CSS.escape(sheet)}-dots)`} fillOpacity="0.32" />
-          {/* State lines. */}
-          <g fill="none" stroke="var(--color-on-chassis)" strokeOpacity="0.5" strokeWidth="0.7" strokeDasharray="3 2">
-            {LAND_PATHS.map((l) => (
-              <path key={l.name} d={l.d} />
-            ))}
-          </g>
+          <path d={LAND_D} fill="var(--color-bone)" fillOpacity="0.06" />
+          <path d={LAND_D} fill={`url(#${CSS.escape(sheet)}-dots)`} fillOpacity="0.32" />
+          <path d={COAST_D} fill="none" stroke="var(--color-bone)" strokeOpacity="0.7" strokeWidth="1.3" strokeLinejoin="round" strokeLinecap="round" />
+          {/* State lines: each border once. */}
+          <path d={BORDER_D} fill="none" stroke="var(--color-on-chassis)" strokeOpacity="0.5" strokeWidth="0.7" strokeDasharray="3 2" />
           {/* The river: a channel cut through the dots, in the sphere's black. */}
           <path d={RIVER} fill="none" stroke="var(--color-bone)" strokeOpacity="0.7" strokeWidth="3.4" strokeLinejoin="round" strokeLinecap="round" />
           <path d={RIVER} fill="none" stroke="var(--color-globe-sphere)" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" />

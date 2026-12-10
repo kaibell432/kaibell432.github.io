@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useMotionValue, useScroll, useSpring, type MotionValue } from 'motion/react';
 
 /**
  * Same-page anchor links scroll to their section without writing a hash into
@@ -6,10 +7,17 @@ import { useEffect, useRef, useState } from 'react';
  * opening or refreshing the page starts at the top. An explicit deep link
  * (e.g. /#projects from elsewhere) still lands on its section.
  */
+let removeInPageLinks: (() => void) | null = null;
+
+/**
+ * Idempotent: installing again (a second call, or a hot-reloaded module) swaps the
+ * old listener out instead of stacking another. Returns a function that removes it.
+ */
 export function installInPageLinks() {
+  removeInPageLinks?.();
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 
-  document.addEventListener('click', (event) => {
+  const onClick = (event: MouseEvent) => {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const link = (event.target as Element | null)?.closest?.('a[href^="#"]');
     const id = link?.getAttribute('href')?.slice(1);
@@ -22,7 +30,15 @@ export function installInPageLinks() {
       if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
       target.focus({ preventScroll: true }); // keeps keyboard and screen-reader position in step
     }, 0);
-  });
+  };
+
+  document.addEventListener('click', onClick);
+  const remove = () => {
+    document.removeEventListener('click', onClick);
+    if (removeInPageLinks === remove) removeInPageLinks = null;
+  };
+  removeInPageLinks = remove;
+  return remove;
 }
 
 /** After the first render, jump to a section named in the URL hash (deep links). */
@@ -96,8 +112,17 @@ export function useReveal<T extends HTMLElement>(rootMargin = '0px 0px -8% 0px')
       el.dataset.shown = '';
       return;
     }
-    pending.add(el);
-    if (!armedOnce) window.addEventListener('scroll', armBelowFold, { passive: true });
+    if (armedOnce) {
+      // Mounted after the first scroll (a late render, a remount): the page is already
+      // in scroll mode, so arm this one now if it is below the fold.
+      if (!('shown' in el.dataset)) {
+        if (el.getBoundingClientRect().top > window.innerHeight) el.dataset.armed = '';
+        else el.dataset.shown = '';
+      }
+    } else {
+      pending.add(el);
+      window.addEventListener('scroll', armBelowFold, { passive: true });
+    }
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry?.isIntersecting) {
@@ -136,13 +161,139 @@ export function useCollapsedHeight<T extends HTMLElement>() {
       for (const panel of el.querySelectorAll('[data-collapsible-panel]')) h -= panel.getBoundingClientRect().height;
       setHeight(Math.round(h));
     };
+
+    // While a panel's height transition runs, the element and the panel grow by the
+    // same amount every frame, so the result cannot change: skip those frames and
+    // measure once when the last transition finishes.
+    const running = new Set<EventTarget>();
+    const isPanelHeight = (e: TransitionEvent) =>
+      e.propertyName === 'height' && e.target instanceof Element && e.target.hasAttribute('data-collapsible-panel');
+    const onRun = (e: TransitionEvent) => {
+      if (isPanelHeight(e) && e.target) running.add(e.target);
+    };
+    const onDone = (e: TransitionEvent) => {
+      if (isPanelHeight(e) && e.target && running.delete(e.target) && running.size === 0) measure();
+    };
+
     measure();
-    const observer = new ResizeObserver(measure);
+    const observer = new ResizeObserver(() => {
+      for (const panel of running) if (!(panel as Element).isConnected) running.delete(panel);
+      if (running.size === 0) measure();
+    });
     observer.observe(el);
-    return () => observer.disconnect();
+    el.addEventListener('transitionrun', onRun);
+    el.addEventListener('transitionend', onDone);
+    el.addEventListener('transitioncancel', onDone);
+    return () => {
+      observer.disconnect();
+      el.removeEventListener('transitionrun', onRun);
+      el.removeEventListener('transitionend', onDone);
+      el.removeEventListener('transitioncancel', onDone);
+    };
   }, []);
 
   return [ref, height] as const;
+}
+
+const REDUCED = '(prefers-reduced-motion: reduce)';
+
+/** Tracks `prefers-reduced-motion: reduce` (updates if the setting changes). */
+export function usePrefersReducedMotion() {
+  return useSyncExternalStore(
+    (notify) => {
+      const mq = window.matchMedia(REDUCED);
+      mq.addEventListener('change', notify);
+      return () => mq.removeEventListener('change', notify);
+    },
+    () => window.matchMedia(REDUCED).matches,
+    () => false,
+  );
+}
+
+/**
+ * The descent's driver, shared by the two progress hooks. Geometry is cached: a
+ * measure (on mount, resize, load, and when the observed elements change size) turns
+ * the layout into `start`, the page scroll position where progress is 0, and `travel`,
+ * the scroll distance to 1. After that every scroll frame is arithmetic on the page's
+ * scrollY (motion's `useScroll`) with no layout reads. `measure` returns null where
+ * the descent does not apply, which clears `--p` and the progress ref.
+ *
+ * The value is eased by a stiff, critically damped spring so a wheel notch glides
+ * instead of jumping, but it is never allowed to trail the raw scroll by more than
+ * LAG_CAP: the finished descent (the route is fully drawn by 0.94) is on screen by the
+ * time the raw value reaches 1, so the hold cannot be scrolled out of before the
+ * descent has visually completed. With reduced motion the raw value is used.
+ */
+const LAG_CAP = 0.06;
+
+type Geometry = { start: number; travel: number } | null;
+
+function useDescentValues() {
+  const { scrollY } = useScroll();
+  const target = useMotionValue(0);
+  const spring = useSpring(target, { stiffness: 420, damping: 41, mass: 1, restDelta: 0.0005, restSpeed: 0.01 });
+  return useMemo(() => ({ scrollY, target, spring }), [scrollY, target, spring]);
+}
+
+function attachDescent(
+  el: HTMLElement,
+  progress: { current: number },
+  { scrollY, target, spring }: { scrollY: MotionValue<number>; target: MotionValue<number>; spring: MotionValue<number> },
+  measure: () => Geometry,
+  watch: Element[],
+  queries: MediaQueryList[],
+) {
+  const reduced = window.matchMedia(REDUCED);
+  const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
+  let geometry: Geometry = null;
+  let raw = 0;
+  let raf = 0;
+
+  const write = () => {
+    if (!geometry) {
+      progress.current = 0;
+      el.style.removeProperty('--p');
+      return;
+    }
+    const p = clamp(reduced.matches ? raw : clamp(spring.get(), raw - LAG_CAP, raw + LAG_CAP), 0, 1);
+    progress.current = p;
+    el.style.setProperty('--p', p.toFixed(4));
+  };
+
+  const sync = (y: number, snap: boolean) => {
+    raw = geometry && geometry.travel > 0 ? clamp((y - geometry.start) / geometry.travel, 0, 1) : 0;
+    target.set(raw);
+    if (snap || reduced.matches) spring.jump(raw);
+    write();
+  };
+
+  const remeasure = () => {
+    raf = 0;
+    geometry = measure();
+    sync(window.scrollY, true);
+  };
+  const schedule = () => {
+    if (!raf) raf = requestAnimationFrame(remeasure);
+  };
+
+  remeasure();
+  const stopScroll = scrollY.on('change', (y) => sync(y, false));
+  const stopSpring = spring.on('change', write);
+  const observer = 'ResizeObserver' in window ? new ResizeObserver(schedule) : null;
+  for (const node of watch) observer?.observe(node);
+  window.addEventListener('resize', schedule);
+  window.addEventListener('load', schedule);
+  for (const mq of [reduced, ...queries]) mq.addEventListener('change', schedule);
+
+  return () => {
+    cancelAnimationFrame(raf);
+    stopScroll();
+    stopSpring();
+    observer?.disconnect();
+    window.removeEventListener('resize', schedule);
+    window.removeEventListener('load', schedule);
+    for (const mq of [reduced, ...queries]) mq.removeEventListener('change', schedule);
+  };
 }
 
 /**
@@ -156,31 +307,17 @@ export function useCollapsedHeight<T extends HTMLElement>() {
 export function useScrollProgress<T extends HTMLElement>({ end = 1 }: { end?: number } = {}) {
   const ref = useRef<T>(null);
   const progress = useRef(0);
+  const values = useDescentValues();
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    let raf = 0;
-    const measure = () => {
-      raf = 0;
+    const measure = (): Geometry => {
       const r = el.getBoundingClientRect();
-      const travel = (r.height - window.innerHeight) * end;
-      const p = travel > 0 ? Math.min(Math.max(-r.top / travel, 0), 1) : 0;
-      progress.current = p;
-      el.style.setProperty('--p', p.toFixed(4));
+      return { start: r.top + window.scrollY, travel: (r.height - window.innerHeight) * end };
     };
-    const onScroll = () => {
-      if (!raf) raf = requestAnimationFrame(measure);
-    };
-    measure();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
-    return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
-    };
-  }, [end]);
+    return attachDescent(el, progress, values, measure, [el], []);
+  }, [end, values]);
 
   return [ref, progress] as const;
 }
@@ -197,42 +334,24 @@ export function useScrollProgress<T extends HTMLElement>({ end = 1 }: { end?: nu
 export function useStickyProgress<T extends HTMLElement>(media: string, end = 1) {
   const ref = useRef<T>(null);
   const progress = useRef(0);
+  const values = useDescentValues();
 
   useEffect(() => {
     const el = ref.current;
     const track = el?.parentElement;
     if (!el || !track) return;
     const mq = window.matchMedia(media);
-    let raf = 0;
-    const measure = () => {
-      raf = 0;
+    const measure = (): Geometry => {
       const style = getComputedStyle(el);
-      if (!mq.matches || style.position !== 'sticky') {
-        progress.current = 0;
-        el.style.removeProperty('--p');
-        return;
-      }
+      if (!mq.matches || style.position !== 'sticky') return null;
       const top = parseFloat(style.top) || 0;
       const t = track.getBoundingClientRect();
-      const travel = (t.height - el.offsetHeight) * end;
-      const p = travel > 0 ? Math.min(Math.max((top - t.top) / travel, 0), 1) : 0;
-      progress.current = p;
-      el.style.setProperty('--p', p.toFixed(4));
+      // Progress 0 is where the track's top sits `top` below the viewport top.
+      return { start: t.top + window.scrollY - top, travel: (t.height - el.offsetHeight) * end };
     };
-    const onScroll = () => {
-      if (!raf) raf = requestAnimationFrame(measure);
-    };
-    measure();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
-    mq.addEventListener('change', onScroll);
-    return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
-      mq.removeEventListener('change', onScroll);
-    };
-  }, [media, end]);
+    // The track's own parent too: what sits above the track in it (the plate) moves the track.
+    return attachDescent(el, progress, values, measure, [el, track, ...(track.parentElement ? [track.parentElement] : [])], [mq]);
+  }, [media, end, values]);
 
   return [ref, progress] as const;
 }

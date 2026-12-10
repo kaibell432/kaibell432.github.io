@@ -1,12 +1,12 @@
-import { useCallback, useState, type CSSProperties, type ReactNode } from 'react';
-import { ArrowDownIcon, EnvelopeClosedIcon, FileTextIcon, GitHubLogoIcon, LinkedInLogoIcon } from '@radix-ui/react-icons';
+import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import { ArrowDownIcon, EnvelopeClosedIcon, GitHubLogoIcon, LinkedInLogoIcon } from '@radix-ui/react-icons';
 import { facts, profile, projects } from '../content';
-import { useScrollProgress, useStickyProgress } from '../hooks';
+import { usePrefersReducedMotion, useScrollProgress, useStickyProgress } from '../hooks';
 import { FixChart } from './FixChart';
 import { Globe } from './Globe';
+import { SunGlow } from './SunGlow';
 import { TopoBackground } from './TopoBackground';
-import { ViewerLink } from './Viewer';
-import { button, cn, IconLink } from './ui';
+import { button, cn, IconLink, IconStrip } from './ui';
 
 const d = (ms: number) => ({ '--d': `${ms}ms` }) as CSSProperties;
 
@@ -34,6 +34,12 @@ export function Hero() {
   // Without WebGL the globe cannot draw, so the local chart takes the porthole.
   const [noGlobe, setNoGlobe] = useState(false);
   const onGlobeError = useCallback(() => setNoGlobe(true), []);
+  // The stacked chart below the globe is for reduced motion only; otherwise the descent's chart is the one.
+  const reducedMotion = usePrefersReducedMotion();
+  const stageRef = useRef<HTMLDivElement>(null);
+  const plateRef = useRef<HTMLDivElement>(null);
+  const nameRef = useRef<HTMLHeadingElement>(null);
+  useNameFit(stageRef, plateRef, nameRef);
   const certified = facts.find((f) => f.label === 'Certified')!;
   const studied = facts.find((f) => f.label === 'Studied')!;
 
@@ -48,44 +54,52 @@ export function Hero() {
       <div className="relative flex flex-col overflow-clip lg:sticky lg:top-0 lg:h-svh motion-reduce:lg:static motion-reduce:lg:h-auto">
         <TopoBackground terrain="hero" parallax />
 
-        <div className="container-site container-hero relative grid flex-1 grid-cols-1 items-center gap-10 motion-reduce:lg:items-start min-h-0 pt-[5.75rem] pb-10 lg:grid-cols-12 lg:gap-8 lg:pt-[5.5rem] lg:pb-6">
+        <div ref={stageRef} className="container-site container-hero relative grid flex-1 grid-cols-1 items-center gap-10 motion-reduce:lg:items-start min-h-0 pt-[5.75rem] pb-10 lg:grid-cols-12 lg:gap-8 lg:pt-[5.5rem] lg:pb-6">
           {/* The spec plate. It eases up and back as the descent runs. */}
           <div
+            ref={plateRef}
             className="plate-in relative z-10 bg-bone text-ink lg:col-span-7 lg:translate-y-[calc(var(--p,0)*-3rem)]"
             style={d(0)}
           >
-            <div className="border-2 border-ink px-5 py-4 sm:p-7 lg:px-8 lg:py-6">
+            <div className="@container border-2 border-ink px-5 py-4 sm:p-7 lg:px-8 lg:py-6">
               <div className="flex items-center justify-between gap-4 border-b-2 border-ink pb-2.5 stamp">
-                <span>Front end · Data</span>
-                <span className="max-sm:hidden">{profile.location}</span>
+                <span className="whitespace-nowrap">Front end · Data</span>
+                {/* Phones get the short form, so the header stays on one line. */}
+                <span className="whitespace-nowrap sm:hidden">DC area</span>
+                <span className="whitespace-nowrap max-sm:hidden">{profile.location}</span>
               </div>
 
-              <h1 className="mt-4 font-wide text-[clamp(3.25rem,min(11.5vw,14vh),9.5em)] leading-[0.8] font-black tracking-[-0.045em] uppercase [font-stretch:150%]">
+              {/*
+                The name is sized to the plate: "BELL" is 3.585em wide, so 27.5cqi (of the plate's inner width) runs it
+                edge to edge. On the pinned stage useNameFit also caps it (--name-cap) at the height the stage has left,
+                so a short window gets a smaller name rather than a plate that runs under the belt.
+              */}
+              <h1
+                ref={nameRef}
+                className="mt-3 font-wide text-[clamp(3.25rem,min(27.5cqi,var(--name-cap,14em)),14em)] leading-[0.8] font-black tracking-[-0.045em] uppercase [font-stretch:150%]"
+              >
                 Kai
                 <br />
                 Bell
               </h1>
 
               {/* Stamped fields: every value here is a fact from content.ts. */}
-              <dl className="mt-5 grid grid-cols-2 border-t-2 border-ink sm:grid-cols-6">
+              <dl className="mt-4 grid grid-cols-2 border-t-2 border-ink sm:grid-cols-6">
                 <Field label="Role" className="col-span-2 sm:col-span-3" delay={260}>
                   {profile.role}
                 </Field>
                 <Field label="Unit" className="col-span-2 border-t sm:col-span-3 sm:border-t-0 sm:border-l sm:pl-3" delay={320}>
                   {profile.company} · {profile.division}
                 </Field>
-                <Field label="Certified" className="col-span-2 border-t sm:col-span-2" delay={380}>
+                <Field label="Certified" className="col-span-2 border-t sm:col-span-3" delay={380}>
                   {certified.value}
                 </Field>
-                <Field label="Studied" className="border-t sm:col-span-2 sm:border-l sm:pl-3" delay={440}>
+                <Field label="Studied" className="col-span-2 border-t sm:col-span-3 sm:border-l sm:pl-3" delay={440}>
                   {studied.value}
-                </Field>
-                <Field label="Based" className="border-t border-l pl-3 sm:col-span-2" delay={500}>
-                  {profile.location}
                 </Field>
               </dl>
 
-              <p className="mt-5 max-w-2xl text-[1.2rem] leading-snug font-semibold text-balance sm:text-[1.5em] lg:text-[1.4em]">
+              <p className="mt-4 max-w-2xl text-[1.2rem] leading-snug font-semibold text-balance sm:text-[1.5em] lg:text-[1.4em]">
                 I build React tools that make large geospatial datasets faster to work through.
               </p>
 
@@ -94,28 +108,19 @@ export function Hero() {
                   See my work
                   <ArrowDownIcon aria-hidden />
                 </a>
-                {profile.resumeUrl ? (
-                  <ViewerLink item={{ kind: 'pdf', title: 'Résumé', src: profile.resumeUrl }} className={cn(button.ghostBone, 'lg:text-[0.8125em]')}>
-                    <FileTextIcon aria-hidden />
-                    Résumé
-                  </ViewerLink>
-                ) : null}
-                <div className="flex items-center gap-2">
-                  <IconLink tone="bone" href={`mailto:${profile.email}`} label="Email">
+                {/* One action; the résumé lives in the header, always in reach. The ways to reach Kai sit in one joined strip. */}
+                <IconStrip label="Contact">
+                  <IconLink tone="bone" joined href={`mailto:${profile.email}`} label="Email">
                     <EnvelopeClosedIcon aria-hidden className="size-5" />
                   </IconLink>
-                  <IconLink tone="bone" href={profile.linkedin} label="LinkedIn">
+                  <IconLink tone="bone" joined href={profile.linkedin} label="LinkedIn">
                     <LinkedInLogoIcon aria-hidden className="size-5" />
                   </IconLink>
-                  <IconLink tone="bone" href={profile.github} label="GitHub">
+                  <IconLink tone="bone" joined href={profile.github} label="GitHub">
                     <GitHubLogoIcon aria-hidden className="size-5" />
                   </IconLink>
-                </div>
+                </IconStrip>
               </div>
-              <p className="mt-6 max-w-xl border-t border-ink/25 pt-4 text-[0.95em] leading-relaxed text-pretty text-ink-muted lg:[@media(max-height:1100px)]:hidden">
-                I work alongside systems engineers in KBR’s National Security Solutions group. Before that, I was on the
-                other end of the pipeline, labeling and quality-checking the geospatial data that trains AI models.
-              </p>
             </div>
           </div>
 
@@ -129,38 +134,38 @@ export function Hero() {
               ref={portholeRef}
               className="porthole relative motion-safe:max-lg:sticky motion-safe:max-lg:top-[max(4.5rem,calc(50svh-min(50vw-1rem,13rem,50svh-3rem)))]"
             >
-              <div aria-hidden className="sun pointer-events-none absolute -inset-[62%] translate-x-[13%] translate-y-[15%]" />
+              <SunGlow className="absolute -inset-[62%]" />
               <Reticle />
               {noGlobe ? (
                 <FixChart />
               ) : (
                 <>
                   <Globe descent={descent} near={near} onError={onGlobeError} />
-                  <FixChart className="descent-in" />
+                  {reducedMotion ? null : <FixChart className="descent-in" />}
                 </>
               )}
             </div>
             <div aria-hidden className="hidden h-[85svh] motion-safe:max-lg:block" />
-            {noGlobe ? null : <FixChart className="descent-stack rise-in mt-12" />}
+            {noGlobe || !reducedMotion ? null : <FixChart className="descent-stack rise-in mt-12" />}
           </div>
         </div>
 
         {/* The belt along the bottom: the grain gradient, then the project manifest (wide screens; Projects lists them below). */}
         <div aria-hidden className="ember-band h-2 shrink-0" />
         <nav aria-label="Projects" className="relative hidden shrink-0 border-t-2 border-on-chassis bg-chassis lg:block">
-          <ol className="container-site container-hero grid grid-cols-5">
+          <ol className="container-site container-hero grid grid-cols-5 grid-rows-[auto_1fr]">
             {projects.map((p, i) => {
               const kbr = p.kind === 'work';
               return (
-                <li key={p.id} className={cn('rise-in', i > 0 && 'border-l border-on-chassis/20')} style={d(1100 + i * 80)}>
+                <li key={p.id} className={cn('rise-in row-span-2 grid grid-rows-subgrid', i > 0 && 'border-l border-on-chassis/20')} style={d(1100 + i * 80)}>
                   <a
                     href={`#project-${p.id}`}
-                    className="group block h-full py-4 pr-3 pl-4 transition-colors duration-150 hover:bg-chassis-3 focus-visible:bg-chassis-3 focus-visible:outline-none"
+                    className="group row-span-2 grid grid-rows-subgrid py-4 pr-3 pl-4 transition-colors duration-150 hover:bg-chassis-3 focus-visible:bg-chassis-3 focus-visible:outline-none"
                   >
-                    <span className={cn('block truncate stamp', kbr ? 'text-signal-ink' : 'text-on-chassis-subtle')}>
+                    <span className={cn('line-clamp-2 stamp', kbr ? 'text-signal-ink' : 'text-on-chassis-subtle')}>
                       {p.context}
                     </span>
-                    <span className="mt-1.5 block font-display text-[1.05em] leading-tight font-bold text-balance [font-stretch:115%] group-hover:underline group-focus-visible:underline">
+                    <span className="mt-1.5 font-display text-[1.05em] leading-tight font-bold text-balance [font-stretch:115%] group-hover:underline group-focus-visible:underline">
                       {p.title}
                     </span>
                   </a>
@@ -172,6 +177,58 @@ export function Hero() {
       </div>
     </section>
   );
+}
+
+/** When the hero is a pinned stage: wide screens with motion allowed. */
+const PINNED = '(min-width: 64rem) and (prefers-reduced-motion: no-preference)';
+
+/**
+ * Caps the hero name's size at the height the pinned stage has left for it. The
+ * stage's grid row has a fixed height (the viewport less the header room and the
+ * belt), and the plate must fit inside it. Only the name's size is free, and the
+ * name is two lines of 0.8 leading, so growing it by x grows the plate by 1.6x:
+ * the cap is the current size plus the spare height over 1.6. It is measured
+ * (rather than written as a formula) because the rest of the plate wraps to a
+ * different number of lines at each width. Re-measured whenever the stage or the
+ * plate resizes, and once the fonts load; setting the cap resizes the plate, but
+ * the next measurement gives the same cap, so it settles at once.
+ */
+function useNameFit(
+  stageRef: RefObject<HTMLDivElement | null>,
+  plateRef: RefObject<HTMLDivElement | null>,
+  nameRef: RefObject<HTMLHeadingElement | null>,
+) {
+  useLayoutEffect(() => {
+    const stage = stageRef.current;
+    const plate = plateRef.current;
+    const name = nameRef.current;
+    if (!stage || !plate || !name) return;
+    const mq = window.matchMedia(PINNED);
+
+    const fit = () => {
+      if (!mq.matches) {
+        name.style.removeProperty('--name-cap');
+        return;
+      }
+      const cs = getComputedStyle(stage);
+      const room = stage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      const size = parseFloat(getComputedStyle(name).fontSize);
+      const cap = Math.max(0, size + (room - plate.offsetHeight) / 1.6);
+      const prev = parseFloat(name.style.getPropertyValue('--name-cap'));
+      if (!(Math.abs(cap - prev) < 0.5)) name.style.setProperty('--name-cap', `${cap.toFixed(1)}px`);
+    };
+
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(stage);
+    ro.observe(plate);
+    mq.addEventListener('change', fit);
+    void document.fonts?.ready.then(fit);
+    return () => {
+      ro.disconnect();
+      mq.removeEventListener('change', fit);
+    };
+  }, [stageRef, plateRef, nameRef]);
 }
 
 function Field({

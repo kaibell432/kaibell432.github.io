@@ -125,17 +125,6 @@
   overflow-anchor: none;
 }
 
-/*
- * Texture lives in one place only: the moodboard's dithered gradient. Two 128px
- * noise tiles, rendered once from SVG turbulence filters so no filter runs at
- * paint: --noise (soft grain, blended into the gradient) and --dither (grain in
- * the alpha channel, which stipples the gradient's edge).
- */
-:root {
-  --noise: url('./assets/noise.png');
-  --dither: url('./assets/dither.png');
-}
-
 /* A faint graticule for the grey bands. */
 .survey {
   --grid-line: color-mix(in oklab, var(--color-ink) 6%, transparent);
@@ -146,81 +135,41 @@
 }
 
 /*
- * The gradient, from the moodboard: ultramarine burning out to ember, its grain
- * left in. Used as a thin band (the hero's lower edge, the footer) and as the
- * address plate's field.
+ * The gradient, from the moodboard: ultramarine burning out to ember. A thin
+ * band (the hero's lower edge, the footer), in plain CSS: no texture image, no
+ * canvas. The first declaration is the fallback for a browser that can't
+ * interpolate in oklab.
  */
 .ember-band {
-  background-image:
-    var(--noise),
-    linear-gradient(
-      90deg,
-      var(--color-chassis) 0%,
-      var(--color-signal) 28%,
-      color-mix(in oklab, var(--color-signal), var(--color-ember)) 58%,
-      var(--color-ember) 100%
-    );
-  background-size: 128px 128px, auto;
-  background-blend-mode: soft-light, normal;
-}
-
-.ember-plate {
-  background-color: var(--color-signal);
-  background-image:
-    var(--noise),
-    radial-gradient(120% 140% at 100% 100%, var(--color-ember) 0%, color-mix(in oklab, var(--color-signal) 55%, var(--color-ember)) 28%, transparent 62%),
-    linear-gradient(var(--color-signal), var(--color-signal));
-  background-size: 128px 128px, auto, auto;
-  background-blend-mode: soft-light, normal, normal;
+  background-image: linear-gradient(
+    90deg,
+    var(--color-chassis) 0%,
+    var(--color-signal) 28%,
+    color-mix(in oklab, var(--color-signal), var(--color-ember)) 58%,
+    var(--color-ember) 100%
+  );
+  background-image: linear-gradient(
+    in oklab 90deg,
+    var(--color-chassis) 0%,
+    var(--color-signal) 28%,
+    color-mix(in oklab, var(--color-signal), var(--color-ember)) 58%,
+    var(--color-ember) 100%
+  );
 }
 
 /*
- * The hero's light: the gradient, rising from below the globe. It is an uneven
- * glow, not a disc: offset ellipses of signal blue in different sizes, with an
- * ember core pushed off centre and a smaller ember fleck beside it. Each layer
- * fades to transparent on its own, so the outline is the lumpy sum of them and
- * no mask is needed for the edge.
- *
- * It is drawn twice: a smooth layer, and the same light stippled through the
- * dither tile. --grain (0 to 1) sets how much of it is the stippled layer, so it
- * is the one knob for how strong the grain reads. The dither is a single-layer
- * mask: Firefox drew a composited two-layer mask without the grain.
+ * The address plate's field. Contact.tsx lays a Paper shader (grained radial
+ * gradient) over this; this is what shows before the shader mounts and when WebGL
+ * is unavailable, so it carries the same palette with no texture.
  */
-.sun {
-  --grain: 0.4;
-  --sun:
-    radial-gradient(
-      ellipse 20% 15% at 51% 52%,
-      var(--color-ember) 0%,
-      color-mix(in oklab, var(--color-ember) 55%, var(--color-signal)) 50%,
-      transparent 100%
-    ),
-    radial-gradient(ellipse 11% 14% at 61% 43%, color-mix(in oklab, var(--color-ember) 65%, transparent), transparent),
-    radial-gradient(
-      ellipse 38% 27% at 44% 50%,
-      var(--color-signal) 0%,
-      color-mix(in oklab, var(--color-signal) 70%, transparent) 50%,
-      transparent 100%
-    ),
-    radial-gradient(ellipse 22% 33% at 61% 33%, color-mix(in oklab, var(--color-signal) 70%, transparent), transparent),
-    radial-gradient(ellipse 30% 17% at 31% 62%, color-mix(in oklab, var(--color-signal) 60%, transparent), transparent),
-    radial-gradient(ellipse 15% 20% at 24% 41%, color-mix(in oklab, var(--color-signal) 40%, transparent), transparent),
-    radial-gradient(ellipse 50% 40% at 48% 47%, color-mix(in oklab, var(--color-signal) 22%, transparent), transparent);
-}
-.sun::before,
-.sun::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: var(--sun);
-}
-.sun::before {
-  opacity: calc(0.9 * (1 - var(--grain)));
-}
-.sun::after {
-  mask-image: var(--dither);
-  mask-size: 128px 128px;
-  opacity: calc(0.9 * var(--grain));
+.ember-plate {
+  background-color: var(--color-signal);
+  background-image: radial-gradient(
+    120% 140% at 100% 100%,
+    var(--color-ember) 0%,
+    color-mix(in oklab, var(--color-signal) 55%, var(--color-ember)) 28%,
+    transparent 62%
+  );
 }
 
 /*
@@ -242,6 +191,10 @@
   display: none;
 }
 @media (prefers-reduced-motion: no-preference) {
+  /* The glow behind the globe fades with it, so the two leave together as the map takes over. */
+  .porthole .sun-glow {
+    opacity: calc(var(--glow-base, 1) * (1 - var(--fade)));
+  }
   /* As the globe outgrows its canvas, its edge feathers out instead of clipping. */
   .descent-out {
     opacity: calc(1 - var(--fade));
@@ -290,12 +243,6 @@
     0 0 7px var(--color-globe-sphere);
 }
 
-/* A halftone screen over Kai's portrait, from the eye poster. */
-.dot-screen {
-  background-image: radial-gradient(circle, var(--color-chassis) 0.9px, transparent 1.25px);
-  background-size: 4px 4px;
-}
-
 /* ------------------------------------------------------------------ */
 /* Motion. Content is visible by default; these only choreograph it.  */
 /* ------------------------------------------------------------------ */
@@ -323,12 +270,13 @@
 
   /* Kai's star on the fix: blooms with a quarter turn, then the tail drops. */
   .star-fix .star-body {
-    transform-box: fill-box;
-    transform-origin: center;
+    /* The star's centre in its 100-wide view box (the tailed body is clipped, so fill-box would centre on the whole tail). */
+    transform-box: view-box;
+    transform-origin: 50px 50px;
     animation: star-bloom 900ms var(--ease-out-expo) 1900ms both;
   }
 
-  .star-fix .star-tail {
+  .star-fix .star-tail-draw {
     animation: star-tail 900ms var(--ease-out-expo) 2400ms both;
   }
 
@@ -429,8 +377,8 @@
 /* The sign-off star in Contact: blooms when the band comes into view, then its tail drops. */
 @media (prefers-reduced-motion: no-preference) {
   .reveal .sign-off .star-body {
-    transform-box: fill-box;
-    transform-origin: center;
+    transform-box: view-box;
+    transform-origin: 50px 50px;
     transition: transform 900ms var(--ease-out-expo) 200ms;
   }
 
@@ -438,11 +386,11 @@
     transform: scale(0) rotate(-90deg);
   }
 
-  .reveal .sign-off path:last-child {
+  .reveal .sign-off .star-tail {
     transition: clip-path 1400ms var(--ease-out-expo) 700ms;
   }
 
-  .reveal[data-armed]:not([data-shown]) .sign-off path:last-child {
+  .reveal[data-armed]:not([data-shown]) .sign-off .star-tail {
     clip-path: inset(0 0 100% 0);
   }
 }

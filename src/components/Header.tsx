@@ -48,8 +48,8 @@ export function Header() {
                       href={`#${item.id}`}
                       aria-current={current ? 'location' : undefined}
                       className={cn(
-                        'relative flex h-14 items-baseline gap-1.5 px-3 pt-[1.15rem] stamp transition-colors duration-150 hover:text-on-chassis',
-                        "after:absolute after:inset-x-3 after:bottom-[-2px] after:h-[3px] after:origin-left after:bg-signal after:transition-transform after:duration-300 after:ease-out-expo after:content-['']",
+                        'relative flex h-14 items-baseline gap-1.5 px-2.5 pt-[1.15rem] lg:px-3 stamp [--text-stamp:0.8125rem] transition-colors duration-150 hover:text-on-chassis',
+                        "after:absolute after:inset-x-2.5 after:bottom-[-2px] lg:after:inset-x-3 after:h-[3px] after:origin-left after:bg-signal after:transition-transform after:duration-300 after:ease-out-expo after:content-['']",
                         current ? 'text-on-chassis after:scale-x-100' : 'text-on-chassis-muted after:scale-x-0',
                       )}
                     >
