@@ -145,16 +145,27 @@ export const tooltipPopup =
   'bg-bone px-2 py-1 stamp text-ink origin-[var(--transform-origin)] transition-[transform,opacity] duration-150 data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:scale-95 data-ending-style:opacity-0 data-instant:transition-none';
 
 /** Icon-only link with an accessible name and a Base UI tooltip. */
+const JOINED_CELL =
+  'grid aspect-square h-full place-items-center text-ink transition-colors duration-150 hover:bg-ink hover:text-bone focus-visible:bg-ink focus-visible:text-bone focus-visible:outline-none';
+
+/** A row of joined icon links on bone: one 2px ink plate, the height of a button, split by ink rules. */
+export function IconStrip({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={cn('flex h-12 divide-x-2 divide-ink border-2 border-ink', className)}>{children}</div>;
+}
+
 export function IconLink({
   href,
   label,
   children,
   tone = 'chassis',
+  joined = false,
 }: {
   href: string;
   label: string;
   children: ReactNode;
   tone?: Tone;
+  /** One cell of a joined strip (IconStrip): no edge of its own, and hover inverts the cell instead of lifting it. */
+  joined?: boolean;
 }) {
   const external = href.startsWith('http');
   return (
@@ -165,7 +176,7 @@ export function IconLink({
             href={href}
             aria-label={label}
             {...(external ? { target: '_blank', rel: 'noreferrer' } : {})}
-            className={cn(
+            className={joined ? JOINED_CELL : cn(
               'grid size-12 place-items-center border-2 transition-[translate,box-shadow,color,border-color] duration-150 hover:keyline focus-visible:keyline focus-visible:outline-none',
               tone === 'chassis'
                 ? 'border-on-chassis/25 text-on-chassis-muted hover:border-on-chassis hover:text-on-chassis [--keyline:var(--color-signal)]'

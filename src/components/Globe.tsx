@@ -6,6 +6,12 @@ import { cn } from './ui';
 import { themeRgb } from '../themeColors';
 import { DESCENT_ZOOM, GLOBE_SPHERE } from './fixGeo';
 
+/** The home fix as a chart reads it, e.g. 38.91° N 77.04° W. */
+const HOME_COORDS = (() => {
+  const [lat, lon] = fixes[0].location;
+  return `${Math.abs(lat).toFixed(2)}° ${lat >= 0 ? 'N' : 'S'} ${Math.abs(lon).toFixed(2)}° ${lon >= 0 ? 'E' : 'W'}`;
+})();
+
 /**
  * The hero's globe (cobe, WebGL). It spins in and settles on DC, where Kai's red
  * star stands on the fix (placed by projecting the point here, with cobe's own maths),
@@ -267,8 +273,8 @@ export function Globe({
         {/* The star's label, on a small charcoal plate beside its body (its left side on phones, where the right runs off screen) so it reads clear of the dots; it fades
             out as the map (with its own DC label) breaks through. */}
         <span className="star-label absolute -top-[80px] left-[16px] max-sm:right-[16px] max-sm:left-auto map-tag w-max stamp leading-tight">
-          <span className="block text-on-chassis">{profile.name}</span>
-          <span className="mt-0.5 block text-on-chassis-muted">Based in DC</span>
+          <span className="block text-on-chassis">Home fix · DC</span>
+          <span className="mt-0.5 block text-on-chassis-muted tabular-nums">{HOME_COORDS}</span>
         </span>
       </div>
     </div>

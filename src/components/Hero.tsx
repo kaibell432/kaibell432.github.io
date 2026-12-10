@@ -1,13 +1,12 @@
 import { useCallback, useState, type CSSProperties, type ReactNode } from 'react';
-import { ArrowDownIcon, EnvelopeClosedIcon, FileTextIcon, GitHubLogoIcon, LinkedInLogoIcon } from '@radix-ui/react-icons';
+import { ArrowDownIcon, EnvelopeClosedIcon, GitHubLogoIcon, LinkedInLogoIcon } from '@radix-ui/react-icons';
 import { facts, profile, projects } from '../content';
 import { usePrefersReducedMotion, useScrollProgress, useStickyProgress } from '../hooks';
 import { FixChart } from './FixChart';
 import { Globe } from './Globe';
 import { SunGlow } from './SunGlow';
 import { TopoBackground } from './TopoBackground';
-import { ViewerLink } from './Viewer';
-import { button, cn, IconLink } from './ui';
+import { button, cn, IconLink, IconStrip } from './ui';
 
 const d = (ms: number) => ({ '--d': `${ms}ms` }) as CSSProperties;
 
@@ -59,8 +58,10 @@ export function Hero() {
           >
             <div className="border-2 border-ink px-5 py-4 sm:p-7 lg:px-8 lg:py-6">
               <div className="flex items-center justify-between gap-4 border-b-2 border-ink pb-2.5 stamp">
-                <span>Front end · Data</span>
-                <span className="max-sm:hidden">{profile.location}</span>
+                <span className="whitespace-nowrap">Front end · Data</span>
+                {/* Phones get the short form, so the header stays on one line. */}
+                <span className="whitespace-nowrap sm:hidden">DC area</span>
+                <span className="whitespace-nowrap max-sm:hidden">{profile.location}</span>
               </div>
 
               <h1 className="mt-4 font-wide text-[clamp(3.25rem,min(11.5vw,14vh),9.5em)] leading-[0.8] font-black tracking-[-0.045em] uppercase [font-stretch:150%]">
@@ -77,14 +78,11 @@ export function Hero() {
                 <Field label="Unit" className="col-span-2 border-t sm:col-span-3 sm:border-t-0 sm:border-l sm:pl-3" delay={320}>
                   {profile.company} · {profile.division}
                 </Field>
-                <Field label="Certified" className="col-span-2 border-t sm:col-span-2" delay={380}>
+                <Field label="Certified" className="col-span-2 border-t sm:col-span-3" delay={380}>
                   {certified.value}
                 </Field>
-                <Field label="Studied" className="border-t sm:col-span-2 sm:border-l sm:pl-3" delay={440}>
+                <Field label="Studied" className="col-span-2 border-t sm:col-span-3 sm:border-l sm:pl-3" delay={440}>
                   {studied.value}
-                </Field>
-                <Field label="Based" className="border-t border-l pl-3 sm:col-span-2" delay={500}>
-                  {profile.location}
                 </Field>
               </dl>
 
@@ -97,23 +95,18 @@ export function Hero() {
                   See my work
                   <ArrowDownIcon aria-hidden />
                 </a>
-                {profile.resumeUrl ? (
-                  <ViewerLink item={{ kind: 'pdf', title: 'Résumé', src: profile.resumeUrl }} className={cn(button.ghostBone, 'lg:text-[0.8125em]')}>
-                    <FileTextIcon aria-hidden />
-                    Résumé
-                  </ViewerLink>
-                ) : null}
-                <div className="flex items-center gap-2">
-                  <IconLink tone="bone" href={`mailto:${profile.email}`} label="Email">
+                {/* One action; the résumé lives in the header, always in reach. The ways to reach Kai sit in one joined strip. */}
+                <IconStrip>
+                  <IconLink tone="bone" joined href={`mailto:${profile.email}`} label="Email">
                     <EnvelopeClosedIcon aria-hidden className="size-5" />
                   </IconLink>
-                  <IconLink tone="bone" href={profile.linkedin} label="LinkedIn">
+                  <IconLink tone="bone" joined href={profile.linkedin} label="LinkedIn">
                     <LinkedInLogoIcon aria-hidden className="size-5" />
                   </IconLink>
-                  <IconLink tone="bone" href={profile.github} label="GitHub">
+                  <IconLink tone="bone" joined href={profile.github} label="GitHub">
                     <GitHubLogoIcon aria-hidden className="size-5" />
                   </IconLink>
-                </div>
+                </IconStrip>
               </div>
             </div>
           </div>
