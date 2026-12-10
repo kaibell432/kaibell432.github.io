@@ -9,4 +9,6 @@ import { lazy } from 'react';
 export const StaticRadialGradient = lazy(() =>
   import('@paper-design/shaders-react').then((m) => ({ default: m.StaticRadialGradient })),
 );
-export const GodRays = lazy(() => import('@paper-design/shaders-react').then((m) => ({ default: m.GodRays })));
+export const PulsingBorder = lazy(() =>
+  import('@paper-design/shaders-react').then((m) => ({ default: m.PulsingBorder })),
+);
