@@ -58,7 +58,7 @@ export function Hero() {
           {/* The spec plate. It eases up and back as the descent runs. */}
           <div
             ref={plateRef}
-            className="plate-in relative z-10 bg-bone text-ink lg:col-span-7 lg:translate-y-[calc(var(--p,0)*-3rem)] motion-reduce:lg:translate-y-0"
+            className="plate-in relative z-10 bg-bone text-ink lg:col-span-7 lg:translate-y-[calc(var(--p,0)*-1.5rem)] motion-reduce:lg:translate-y-0"
             style={d(0)}
           >
             <div className="@container border-2 border-ink px-5 py-4 sm:p-7 lg:px-8 lg:py-6">
@@ -129,10 +129,10 @@ export function Hero() {
               padding, so the stretch has to be content): it sticks centred in the viewport (its height is the column
               width, min(100vw - 2rem, 26rem, 100svh - 6rem), the last for landscape phones) while the descent runs, then
               scrolls on. */}
-          <div className="relative mx-auto w-full max-w-[26rem] max-lg:max-w-[min(26rem,calc(100svh-6rem))] lg:col-span-5 lg:max-w-[min(32em,58svh)]">
+          <div className="relative mx-auto w-full max-w-[26rem] max-lg:max-w-[min(22rem,calc(100vw-4.5rem),calc(100svh-6rem))] lg:col-span-5 lg:max-w-[min(32em,58svh)]">
             <div
               ref={portholeRef}
-              className="porthole relative max-lg:sticky max-lg:top-[max(4.5rem,calc(50svh-min(50vw-1rem,13rem,50svh-3rem)))]"
+              className="porthole relative max-lg:sticky max-lg:top-[max(4.5rem,calc(50svh-min(50vw-2.25rem,11rem,50svh-3rem)))]"
             >
               <Reticle />
               {noGlobe ? (
@@ -158,7 +158,7 @@ export function Hero() {
                 <li key={p.id} className={cn('rise-in row-span-2 grid grid-rows-subgrid', i > 0 && 'border-l border-on-chassis/20')} style={d(1100 + i * 80)}>
                   <a
                     href={`#project-${p.id}`}
-                    className="group row-span-2 grid grid-rows-subgrid py-4 pr-3 pl-4 transition-colors duration-150 hover:bg-chassis-3 focus-visible:bg-chassis-3 focus-visible:outline-none"
+                    className="group row-span-2 grid grid-rows-subgrid py-4 pr-3 pl-4 transition-colors duration-150 hover:bg-chassis-3 focus-visible:bg-chassis-3 focus-visible:outline-2 focus-visible:outline-signal focus-visible:outline-offset-[-2px]"
                   >
                     <span className={cn('line-clamp-2 stamp', kbr ? 'text-signal-ink' : 'text-on-chassis-subtle')}>
                       {p.context}

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
 import {
   Cross1Icon,
@@ -26,8 +26,9 @@ const NAV_IDS = NAV.map((item) => item.id);
 
 /** A solid chassis bar: no blur, so it costs nothing over the globe. */
 export function Header() {
-  const active = useActiveSection(NAV_IDS);
+  const active = useActiveSection(NAV_IDS, { bottomId: 'contact' });
   const [menuOpen, setMenuOpen] = useState(false);
+  const skipReturnFocusRef = useRef(false);
 
   return (
     <header className="fixed inset-x-0 top-0 z-40 h-14 border-b-2 border-on-chassis/15 bg-chassis text-on-chassis">
@@ -77,7 +78,14 @@ export function Header() {
             </Dialog.Trigger>
             <Dialog.Portal>
               <Dialog.Backdrop className="fixed inset-0 supports-[-webkit-touch-callout:none]:absolute bg-chassis/70 transition-opacity duration-300 data-ending-style:opacity-0 data-starting-style:opacity-0" />
-              <Dialog.Popup className="fixed inset-y-0 right-0 flex w-[min(22rem,88vw)] flex-col border-l-2 border-on-chassis bg-chassis px-6 pt-3 pb-8 text-on-chassis transition-transform duration-300 ease-out-expo data-ending-style:translate-x-full data-starting-style:translate-x-full">
+              <Dialog.Popup
+                finalFocus={() => {
+                  const skip = skipReturnFocusRef.current;
+                  skipReturnFocusRef.current = false;
+                  return skip ? false : true;
+                }}
+                className="fixed inset-y-0 right-0 flex w-[min(22rem,88vw)] flex-col border-l-2 border-on-chassis bg-chassis px-6 pt-3 pb-8 text-on-chassis transition-transform duration-300 ease-out-expo data-ending-style:translate-x-full data-starting-style:translate-x-full"
+              >
                 <div className="flex h-12 items-center justify-between">
                   <Dialog.Title className="stamp text-on-chassis-subtle">Menu</Dialog.Title>
                   <Dialog.Close aria-label="Close menu" className="-mr-2 grid size-11 place-items-center hover:text-signal-ink">
@@ -91,7 +99,10 @@ export function Header() {
                       <li key={item.id} className="border-b border-on-chassis/15">
                         <a
                           href={`#${item.id}`}
-                          onClick={() => setMenuOpen(false)}
+                          onClick={() => {
+                            skipReturnFocusRef.current = true;
+                            setMenuOpen(false);
+                          }}
                           aria-current={active === item.id ? 'location' : undefined}
                           className="flex items-baseline gap-4 py-4 font-wide text-2xl font-extrabold uppercase aria-[current]:text-signal-ink"
                         >
