@@ -9,30 +9,31 @@ const CUT = 88;
 
 /**
  * The tailed star as one continuous outline, drawn like pen-tool curves: three rays
- * as in the plain star, and a lower ray that flares out of the body, narrows to a
- * 6.4-unit stem by y = 82 and tapers on to a fine point at the bottom (y = `h`).
- * Each side is two cubic segments joined smoothly: the second segment's first
- * control point lies on the line through the first segment's last control point and
- * the join, so the edge has no corner where the ray becomes the tail.
+ * as in the plain star, and a lower ray that narrows out of the body into a
+ * 6.4-unit stem at y = 82, then tapers to a point at the bottom (y = `h`).
+ *
+ * Each side of the tail is two cubic segments that meet at the stem point with a
+ * vertical tangent on both sides, so the edge has no corner there. The taper's
+ * first control point stays on the stem's edge (x 53.2), which holds the tail at
+ * full width for its first third; the second sits just off centre, so the edges
+ * close in smoothly and never cross. (Pulling the control points to the centre
+ * early made the tail a hairline that broke up on screen.)
  */
 function tailedStar(h: number) {
   const r = (n: number) => Math.round(n * 100) / 100;
-  // Right side of the lower ray: right tip -> stem at y 82, with an end tangent of (-0.4, 16).
   const stemY = 82;
   const stemX = 53.2;
-  const slope = -0.4 / 16; // dx per dy along the stem where the two segments meet
   const run = h - stemY;
-  const c1y = stemY + run * 0.38;
-  const c1x = stemX + slope * (c1y - stemY);
-  const c2y = h - run * 0.14;
-  const c2x = 50.35;
+  const c1y = stemY + run * 0.3;
+  const c2y = h - run * 0.22;
+  const c2x = 50.25;
   const m = (x: number) => r(100 - x); // mirror across the vertical axis
   return [
     'M50 0 C53 30 56 44 100 50',
-    `C58 55 53.6 66 ${stemX} ${stemY}`,
-    `C${r(c1x)} ${r(c1y)} ${c2x} ${r(c2y)} 50 ${h}`,
-    `C${m(c2x)} ${r(c2y)} ${m(c1x)} ${r(c1y)} ${m(stemX)} ${stemY}`,
-    'C46.4 66 42 55 0 50 C44 44 47 30 50 0Z',
+    `C58 55 ${stemX} 66 ${stemX} ${stemY}`,
+    `C${stemX} ${r(c1y)} ${c2x} ${r(c2y)} 50 ${h}`,
+    `C${m(c2x)} ${r(c2y)} ${m(stemX)} ${r(c1y)} ${m(stemX)} ${stemY}`,
+    `C${m(stemX)} 66 42 55 0 50 C44 44 47 30 50 0Z`,
   ].join(' ');
 }
 
