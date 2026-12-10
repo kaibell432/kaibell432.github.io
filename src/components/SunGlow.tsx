@@ -34,6 +34,11 @@ const FALLBACK = [
  * size) that fades to nothing just inside the rim. One mask layer, which Firefox
  * draws fine.
  *
+ * Size: Hero.tsx makes this element 2.24x the porthole. The 16:9 box at 86% of
+ * that is about 1.08 porthole widths tall, so the sphere, faded out by 90% of its
+ * radius, reaches about 0.97 porthole widths: a halo just outside the globe, whose
+ * disc is 0.8 of the porthole. Change the 86% to grow or shrink the halo.
+ *
  * Paper runs the motion itself and pauses it while the canvas is off screen or the
  * tab is hidden. With reduced motion the speed is 0, so it holds one frame.
  */
@@ -57,7 +62,7 @@ export function SunGlow({ className }: { className?: string }) {
     >
       {colors ? (
         <div
-          className="absolute top-1/2 left-1/2 aspect-video w-full -translate-x-1/2 -translate-y-1/2"
+          className="absolute top-1/2 left-1/2 aspect-video w-[86%] -translate-x-1/2 -translate-y-1/2"
           style={{ maskImage: EDGE_FADE, WebkitMaskImage: EDGE_FADE }}
         >
           <Suspense fallback={null}>
