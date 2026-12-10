@@ -1,7 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { ArrowDownIcon, EnvelopeClosedIcon, GitHubLogoIcon, LinkedInLogoIcon } from '@radix-ui/react-icons';
 import { facts, profile, projects } from '../content';
-import { usePrefersReducedMotion, useScrollProgress, useStickyProgress } from '../hooks';
+import { useScrollProgress, useStickyProgress } from '../hooks';
 import { FixChart } from './FixChart';
 import { Globe } from './Globe';
 import { HeroCorners } from './HeroCorners';
@@ -18,15 +18,16 @@ const d = (ms: number) => ({ '--d': `${ms}ms` }) as CSSProperties;
 const DESCENT_END = 0.78;
 
 /**
- * The hero is a pinned stage (on wide screens with motion allowed): the section is
- * taller than the viewport and the stage sticks while you scroll through it. That
- * scroll is the descent: the globe zooms in on the DC fix and dissolves into the
- * local chart of Kai's three fixes, the route draws, the contours drift apart, and
- * the plate eases up. The descent finishes at DESCENT_END and holds for the rest of
- * the pin. On big screens everything in it scales up from --fluid (see .hero-fluid).
- * Below lg the hero is an ordinary band, but the porthole pins on its own
- * (centred in the viewport) for the same descent and hold. With reduced motion
- * nothing pins.
+ * The hero is a pinned stage on wide screens: the section is taller than the
+ * viewport and the stage sticks while you scroll through it. That scroll is the
+ * descent: the globe zooms in on the DC fix and dissolves into the local chart of
+ * Kai's three fixes, the route draws, the contours drift apart, and the plate
+ * eases up. The descent finishes at DESCENT_END and holds for the rest of the pin.
+ * On big screens everything in it scales up from --fluid (see .hero-fluid). Below
+ * lg the hero is an ordinary band, but the porthole pins on its own (centred in
+ * the viewport) for the same descent and hold. With reduced motion, entrance and
+ * ambient animations turn off and the plate holds steady, while the scroll-driven
+ * descent stays active.
  */
 export function Hero() {
   const [ref, descent] = useScrollProgress<HTMLElement>({ end: DESCENT_END });
@@ -34,8 +35,6 @@ export function Hero() {
   // Without WebGL the globe cannot draw, so the local chart takes the porthole.
   const [noGlobe, setNoGlobe] = useState(false);
   const onGlobeError = useCallback(() => setNoGlobe(true), []);
-  // The stacked chart below the globe is for reduced motion only; otherwise the descent's chart is the one.
-  const reducedMotion = usePrefersReducedMotion();
   const stageRef = useRef<HTMLDivElement>(null);
   const plateRef = useRef<HTMLDivElement>(null);
   const nameRef = useRef<HTMLHeadingElement>(null);
@@ -48,18 +47,18 @@ export function Hero() {
       ref={ref}
       id="top"
       aria-label="Introduction"
-      className="hero-fluid relative bg-chassis text-on-chassis lg:h-[215svh] motion-reduce:lg:h-auto"
+      className="hero-fluid relative bg-chassis text-on-chassis lg:h-[215svh]"
     >
       {/* overflow-clip, not hidden: hidden would make this a scroll container and stop the porthole pinning below lg. */}
-      <div className="relative flex flex-col overflow-clip lg:sticky lg:top-0 lg:h-svh motion-reduce:lg:static motion-reduce:lg:h-auto">
+      <div className="relative flex flex-col overflow-clip lg:sticky lg:top-0 lg:h-svh">
         <HeroCorners />
         <TopoBackground terrain="hero" parallax />
 
-        <div ref={stageRef} className="container-site container-hero relative grid flex-1 grid-cols-1 items-center gap-10 motion-reduce:lg:items-start min-h-0 pt-[5.75rem] pb-10 lg:grid-cols-12 lg:gap-8 lg:pt-[5.5rem] lg:pb-6">
+        <div ref={stageRef} className="container-site container-hero relative grid flex-1 grid-cols-1 items-center gap-10 min-h-0 pt-[5.75rem] pb-10 lg:grid-cols-12 lg:gap-8 lg:pt-[5.5rem] lg:pb-6">
           {/* The spec plate. It eases up and back as the descent runs. */}
           <div
             ref={plateRef}
-            className="plate-in relative z-10 bg-bone text-ink lg:col-span-7 lg:translate-y-[calc(var(--p,0)*-3rem)]"
+            className="plate-in relative z-10 bg-bone text-ink lg:col-span-7 lg:translate-y-[calc(var(--p,0)*-3rem)] motion-reduce:lg:translate-y-0"
             style={d(0)}
           >
             <div className="@container border-2 border-ink px-5 py-4 sm:p-7 lg:px-8 lg:py-6">
@@ -101,7 +100,7 @@ export function Hero() {
               </dl>
 
               <p className="mt-4 max-w-2xl text-[1.2rem] leading-snug font-semibold text-balance sm:text-[1.5em] lg:text-[1.4em]">
-                I build React tools that make large geospatial datasets faster to work through.
+                I build Web tools that make large geospatial datasets faster to work through.
               </p>
 
               <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -133,7 +132,7 @@ export function Hero() {
           <div className="relative mx-auto w-full max-w-[26rem] max-lg:max-w-[min(26rem,calc(100svh-6rem))] lg:col-span-5 lg:max-w-[min(32em,58svh)]">
             <div
               ref={portholeRef}
-              className="porthole relative motion-safe:max-lg:sticky motion-safe:max-lg:top-[max(4.5rem,calc(50svh-min(50vw-1rem,13rem,50svh-3rem)))]"
+              className="porthole relative max-lg:sticky max-lg:top-[max(4.5rem,calc(50svh-min(50vw-1rem,13rem,50svh-3rem)))]"
             >
               <Reticle />
               {noGlobe ? (
@@ -141,12 +140,11 @@ export function Hero() {
               ) : (
                 <>
                   <Globe descent={descent} near={near} onError={onGlobeError} />
-                  {reducedMotion ? null : <FixChart className="descent-in" />}
+                  <FixChart className="descent-in" />
                 </>
               )}
             </div>
-            <div aria-hidden className="hidden h-[85svh] motion-safe:max-lg:block" />
-            {noGlobe || !reducedMotion ? null : <FixChart className="descent-stack rise-in mt-12" />}
+            <div aria-hidden className="hidden h-[85svh] max-lg:block" />
           </div>
         </div>
 
@@ -179,8 +177,8 @@ export function Hero() {
   );
 }
 
-/** When the hero is a pinned stage: wide screens with motion allowed. */
-const PINNED = '(min-width: 64rem) and (prefers-reduced-motion: no-preference)';
+/** When the hero is a pinned stage: wide screens. */
+const PINNED = '(min-width: 64rem)';
 
 /**
  * Caps the hero name's size at the height the pinned stage has left for it. The
@@ -277,7 +275,7 @@ function Reticle() {
       <circle
         r="104"
         fill="none"
-        className="max-lg:hidden motion-reduce:hidden"
+        className="max-lg:hidden"
         stroke="var(--color-signal)"
         strokeWidth="1.4"
         pathLength={100}

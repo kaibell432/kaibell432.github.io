@@ -200,8 +200,7 @@
  * fades away under it, the chart's labels set once the wipe is complete, and the
  * route draws. --p comes from the pinned hero on wide screens and from the
  * porthole's own scroll below lg (it sets --p on itself), so the phases are worked
- * out on the porthole. With reduced motion there is no descent: the chart stands
- * below the globe, route drawn.
+ * out on the porthole. Scroll-driven descent stays active in reduced-motion mode.
  */
 .porthole {
   --wipe: clamp(0, (var(--p, 0) - 0.4) / 0.26, 1);
@@ -209,40 +208,32 @@
   --labels: clamp(0, (var(--p, 0) - 0.64) / 0.08, 1);
   --route: clamp(0, (var(--p, 0) - 0.7) / 0.24, 1);
 }
-.descent-in {
-  display: none;
+/* As the globe outgrows its canvas, its edge feathers out instead of clipping. */
+.descent-out {
+  opacity: calc(1 - var(--fade));
+  --feather: calc(clamp(0, (var(--p, 0) - 0.08) / 0.3, 1) * 62%);
+  mask-image: radial-gradient(circle closest-side, oklch(0% 0 0) calc(100% - var(--feather) - 0.1%), transparent 100%);
 }
-@media (prefers-reduced-motion: no-preference) {
-  /* As the globe outgrows its canvas, its edge feathers out instead of clipping. */
-  .descent-out {
-    opacity: calc(1 - var(--fade));
-    --feather: calc(clamp(0, (var(--p, 0) - 0.08) / 0.3, 1) * 62%);
-    mask-image: radial-gradient(circle closest-side, oklch(0% 0 0) calc(100% - var(--feather) - 0.1%), transparent 100%);
-  }
-  .descent-in {
-    display: block;
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    clip-path: circle(calc(var(--wipe) * 51%) at 50% 50%);
-  }
-  .descent-in .chart-label,
-  .descent-in .chart-tag {
-    opacity: var(--labels);
-  }
-  .descent-stack {
-    display: none;
-  }
-  /* Once the map is open, its own star takes over from the globe's, on the same point. */
-  .descent-in .chart-star {
-    opacity: var(--labels);
-  }
-  .globe-star {
-    opacity: calc(1 - var(--labels, 0));
-  }
-  .descent-in .fix-route {
-    stroke-dashoffset: calc(1 - var(--route));
-  }
+.descent-in {
+  display: block;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  clip-path: circle(calc(var(--wipe) * 51%) at 50% 50%);
+}
+.descent-in .chart-label,
+.descent-in .chart-tag {
+  opacity: var(--labels);
+}
+/* Once the map is open, its own star takes over from the globe's, on the same point. */
+.descent-in .chart-star {
+  opacity: var(--labels);
+}
+.globe-star {
+  opacity: calc(1 - var(--labels, 0));
+}
+.descent-in .fix-route {
+  stroke-dashoffset: calc(1 - var(--route));
 }
 
 /* Map labels knock the dots out behind them with a halo in the sphere's black. */
@@ -284,6 +275,16 @@
 
   .globe-in {
     animation: globe-in 1400ms var(--ease-out-expo) 160ms both;
+  }
+
+  /* Hero corner ambient glow: compositor-only breathing, frozen under reduced motion. */
+  .hero-corner {
+    will-change: transform, opacity;
+    animation: hero-breathe 11s ease-in-out var(--d, 0s) infinite alternate;
+  }
+
+  .hero-corner-b {
+    --d: -5.5s;
   }
 
   /*
@@ -368,11 +369,24 @@
   }
 }
 
+@keyframes hero-breathe {
+  from {
+    transform: scale(1);
+    opacity: 0.88;
+  }
+  to {
+    transform: scale(1.07);
+    opacity: 1;
+  }
+}
+
 /* The star's label sets once the tail has landed, and gives way to the map in the descent. */
+.star-label {
+  opacity: calc(1 - var(--wipe, 0));
+}
 @media (prefers-reduced-motion: no-preference) {
   .star-label {
     animation: rise-in 700ms var(--ease-out-expo) 3100ms both;
-    opacity: calc(1 - var(--wipe, 0));
   }
 }
 
@@ -401,13 +415,16 @@
 @media (prefers-reduced-motion: no-preference) {
   .reveal .sign-off {
     transform-origin: 50% var(--star-cy, 50%);
-    transition:
-      transform 900ms var(--ease-out-expo) 200ms,
-      clip-path 1400ms var(--ease-out-expo) 700ms;
   }
 
   .reveal[data-armed]:not([data-shown]) .sign-off {
     transform: scale(0) rotate(-90deg);
     clip-path: inset(0 0 var(--tail-hidden, 100%) 0);
+  }
+
+  .reveal[data-shown] .sign-off {
+    animation:
+      star-bloom 900ms var(--ease-out-expo) 200ms both,
+      star-tail 900ms var(--ease-out-expo) 700ms both;
   }
 }
