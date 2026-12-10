@@ -1,4 +1,4 @@
-import { Suspense, useMemo } from 'react';
+import { Suspense, useMemo, type CSSProperties } from 'react';
 import { GrainGradient } from './shaders/lazy';
 import { usePrefersReducedMotion } from '../hooks';
 import { cn } from './ui';
@@ -40,6 +40,9 @@ const FALLBACK = [
  * radius, reaches about 1.06 porthole widths: a halo just outside the globe, whose
  * disc is 0.8 of the porthole. Change the 86% to grow or shrink the halo.
  *
+ * During the descent it fades out with the globe (.porthole .sun-glow in index.css,
+ * on the same --fade phase), so the two feel like one object as the map takes over.
+ *
  * Paper runs the motion itself and pauses it while the canvas is off screen or the
  * tab is hidden. With reduced motion the speed is 0, so it holds one frame.
  */
@@ -58,8 +61,8 @@ export function SunGlow({ className }: { className?: string }) {
     <div
       ref={ref}
       aria-hidden
-      className={cn('pointer-events-none', className)}
-      style={state === 'off' ? { backgroundImage: FALLBACK, opacity: 0.9 } : undefined}
+      className={cn('sun-glow pointer-events-none', className)}
+      style={state === 'off' ? ({ backgroundImage: FALLBACK, opacity: 0.9, '--glow-base': 0.9 } as CSSProperties) : undefined}
     >
       {colors ? (
         <div

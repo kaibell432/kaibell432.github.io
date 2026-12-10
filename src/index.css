@@ -191,6 +191,10 @@
   display: none;
 }
 @media (prefers-reduced-motion: no-preference) {
+  /* The glow behind the globe fades with it, so the two leave together as the map takes over. */
+  .porthole .sun-glow {
+    opacity: calc(var(--glow-base, 1) * (1 - var(--fade)));
+  }
   /* As the globe outgrows its canvas, its edge feathers out instead of clipping. */
   .descent-out {
     opacity: calc(1 - var(--fade));
