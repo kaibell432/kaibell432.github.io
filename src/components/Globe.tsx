@@ -3,6 +3,7 @@ import createGlobe, { type COBEOptions } from 'cobe';
 import { fixes, profile } from '../content';
 import { StarMark } from './StarMark';
 import { cn } from './ui';
+import { getGlobeGpuTier } from './shaders/gate';
 import { themeRgb } from '../themeColors';
 import { DESCENT_ZOOM, GLOBE_SPHERE } from './fixGeo';
 
@@ -95,10 +96,16 @@ export function Globe({
     const star = starRef.current;
     if (!wrap || !canvas || !star) return;
 
+    const tier = getGlobeGpuTier();
+    if (tier === 'off') {
+      onError?.();
+      return;
+    }
+
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     // From lg up the pinned hero drives the descent; below it, the porthole's own scroll.
     const wide = window.matchMedia('(min-width: 64rem)');
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = tier === 'low' ? 1 : Math.min(window.devicePixelRatio || 1, 2);
     let size = Math.round(wrap.getBoundingClientRect().width) || 480;
 
     const signal = themeRgb('--color-signal', [0.17, 0.17, 1]);
@@ -115,7 +122,7 @@ export function Globe({
       theta: TARGET.theta * 0.6,
       dark: 1,
       diffuse: 1.4,
-      mapSamples: 20000,
+      mapSamples: tier === 'low' ? 10000 : 20000,
       mapBrightness: BRIGHT,
       mapBaseBrightness: 0.02,
       baseColor: land,
@@ -123,6 +130,7 @@ export function Globe({
       glowColor: themeRgb('--color-globe-glow', [0.06, 0.06, 0.06]),
       markerElevation: 0.01,
       scale: 1,
+      context: { failIfMajorPerformanceCaveat: true },
       // No markers: the star is an HTML element, placed by projectHome().
     };
 
@@ -172,7 +180,7 @@ export function Globe({
     const frame = (now: number) => {
       const t = Math.min((now - start) / SETTLE_MS, 1);
       const settle = still ? 1 : easeOut(t);
-      const d = still ? 0 : Math.min(Math.max((wide.matches ? descent : near)?.current ?? 0, 0), 1);
+      const d = Math.min(Math.max((wide.matches ? descent : near)?.current ?? 0, 0), 1);
       const dz = easeInOut(d);
       // Centring on the fix finishes before the hero starts revealing the chart (at --p 0.42),
       // so the star is already over the chart's centre when the chart appears.
@@ -208,6 +216,12 @@ export function Globe({
       running = false;
       cancelAnimationFrame(raf);
     };
+    const onContextLost = (e: Event) => {
+      e.preventDefault();
+      stop();
+      onError?.();
+    };
+    canvas.addEventListener('webglcontextlost', onContextLost);
 
     frame(start);
     const io = new IntersectionObserver(([entry]) => {
@@ -247,6 +261,7 @@ export function Globe({
       canvas.removeEventListener('pointermove', move);
       canvas.removeEventListener('pointerup', up);
       canvas.removeEventListener('pointercancel', up);
+      canvas.removeEventListener('webglcontextlost', onContextLost);
       globe.destroy();
     };
   }, [descent, near, onError]);
