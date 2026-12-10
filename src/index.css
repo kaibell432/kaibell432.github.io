@@ -106,6 +106,18 @@
  * its edges stay lined up with the hero's.
  */
 :root {
+  /*
+   * The steps between blue and red. Blended directly, signal and star turn violet
+   * on the way (any blend of the two does), so every gradient that joins them
+   * passes through these instead: the signal deepened, a dark step, the star
+   * deepened. The deep tones are the tokens themselves with lightness and chroma
+   * lowered (oklch relative colour), so they keep the exact brand hues. The dark
+   * step has no hue (none), so in an oklch blend it takes each neighbour's hue and
+   * cannot tint green or purple on either side.
+   */
+  --signal-deep: oklch(from var(--color-signal) calc(l * 0.6) calc(c * 0.6) h);
+  --dark-step: oklch(19% 0 none);
+  --star-deep: oklch(from var(--color-star) calc(l * 0.58) calc(c * 0.7) h);
   --fluid: clamp(1rem, min(0.4464vw + 9.57px, 0.8333vh + 8.5px), 1.4rem);
 }
 .hero-fluid {
@@ -135,26 +147,30 @@
 }
 
 /*
- * The gradient: ultramarine that burns out to the red only at its far end, so the
- * red stays an accent. A thin band (the hero's lower edge, the footer), in plain
- * CSS. It interpolates in oklch: starting from transparent (which has no hue) it
- * fades in as pure signal, and from signal to star it turns through violet. The
- * first declaration is the fallback for a browser without oklch interpolation.
+ * The gradient: ultramarine that burns down to dark and reignites as the red only
+ * at its far end, so the red stays an accent. A thin band (the hero's lower edge,
+ * the footer), in plain CSS, interpolated in oklch. It fades in from transparent
+ * (no hue) as pure signal, then steps signal-deep, dark, star-deep, star: no
+ * violet. The first declaration is the fallback for a browser without oklch
+ * interpolation or relative colour.
  */
 .signal-band {
   background-image: linear-gradient(
     90deg,
     transparent 0%,
     var(--color-signal) 30%,
-    var(--color-signal) 74%,
+    var(--color-signal) 66%,
+    var(--color-chassis) 82%,
     var(--color-star) 100%
   );
   background-image: linear-gradient(
     in oklch 90deg,
     transparent 0%,
     var(--color-signal) 30%,
-    var(--color-signal) 74%,
-    color-mix(in oklch, var(--color-signal) 45%, var(--color-star)) 92%,
+    var(--color-signal) 66%,
+    var(--signal-deep) 76%,
+    var(--dark-step) 82%,
+    var(--star-deep) 90%,
     var(--color-star) 100%
   );
 }
@@ -166,12 +182,15 @@
  */
 .signal-plate {
   background-color: var(--color-signal);
-  background-image: radial-gradient(120% 140% at 100% 100%, var(--color-star) 0%, transparent 40%);
+  background-image: radial-gradient(120% 140% at 100% 100%, var(--color-star) 0%, var(--color-chassis) 20%, transparent 42%);
+  /* From the corner: star, star-deep, dark, signal-deep, then the signal field (no violet: red never meets blue directly). */
   background-image: radial-gradient(
     120% 140% at 100% 100% in oklch,
     var(--color-star) 0%,
-    color-mix(in oklch, var(--color-signal) 55%, var(--color-star)) 16%,
-    transparent 40%
+    var(--star-deep) 9%,
+    var(--dark-step) 17%,
+    var(--signal-deep) 27%,
+    transparent 42%
   );
 }
 

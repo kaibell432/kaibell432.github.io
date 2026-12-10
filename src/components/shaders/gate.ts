@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { cssRgb, themeRgb } from '../../themeColors';
+import { themeRgb } from '../../themeColors';
 
 /**
  * Shared plumbing for the Paper shader surfaces (hero sun and contact
@@ -77,17 +77,12 @@ export type Rgb = [number, number, number];
 export const token = {
   signal: () => themeRgb('--color-signal', [0, 0.25, 0.945]),
   star: () => themeRgb('--color-star', [1, 0.098, 0.267]),
+  /** The steps between blue and red (index.css :root): shaders blend neighbours, so they get the same stops as the CSS. */
+  signalDeep: () => themeRgb('--signal-deep', [0.02, 0.1, 0.42]),
+  dark: () => themeRgb('--dark-step', [0.08, 0.08, 0.08]),
+  starDeep: () => themeRgb('--star-deep', [0.45, 0.04, 0.1]),
 };
 
-/**
- * Two theme colours mixed in oklch, as the page would mix them, for a shader:
- * `t` is how far from `a` toward `b` (0 is all `a`). Names are token names
- * without the prefix, e.g. mixOklch('signal', 'star', 0.5).
- */
-export function mixOklch(a: string, b: string, t: number): Rgb {
-  const pct = Math.round((1 - t) * 1000) / 10;
-  return cssRgb(`color-mix(in oklch, var(--color-${a}) ${pct}%, var(--color-${b}))`, token.signal());
-}
 
 /** '#rrggbb', the colour format Paper parses. */
 export function toHex(rgb: Rgb): string {

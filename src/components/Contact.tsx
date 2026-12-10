@@ -5,7 +5,7 @@ import { Toast } from '@base-ui/react/toast';
 import { CheckIcon, CopyIcon, EnvelopeClosedIcon, FileTextIcon, GitHubLogoIcon, LinkedInLogoIcon } from '@radix-ui/react-icons';
 import { profile } from '../content';
 import { useReveal } from '../hooks';
-import { mixOklch, token, toHex, useShaderGate } from './shaders/gate';
+import { token, toHex, useShaderGate } from './shaders/gate';
 import { StarMark } from './StarMark';
 import { TopoBackground } from './TopoBackground';
 import { ViewerLink } from './Viewer';
@@ -22,8 +22,11 @@ export function Contact() {
   const plateColors = useMemo(() => {
     if (plateState !== 'live') return null;
     const signal = token.signal();
-    // Rim to core: mostly signal, the red only in the corner it burns from (an accent), the step between mixed in oklch.
-    return { back: toHex(signal), stops: [toHex(signal), toHex(signal), toHex(mixOklch('signal', 'star', 0.5)), toHex(token.star())] };
+    // Rim to core: mostly signal, then the steps (signal-deep, dark, star-deep) to the red in the corner it burns from, so red never blends into blue.
+    return {
+      back: toHex(signal),
+      stops: [signal, signal, token.signalDeep(), token.dark(), token.starDeep(), token.star()].map(toHex),
+    };
   }, [plateState]);
 
   useEffect(() => () => window.clearTimeout(copiedTimer.current), []);

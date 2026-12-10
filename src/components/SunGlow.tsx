@@ -1,57 +1,52 @@
 import { Suspense, useMemo, type CSSProperties } from 'react';
-import { GrainyPulsingBorder } from './shaders/lazy';
+import { GrainGradient } from './shaders/lazy';
 import { usePrefersReducedMotion } from '../hooks';
 import { cn } from './ui';
 import { token, toHex, useShaderGate } from './shaders/gate';
-import { themeHex } from '../themeColors';
 
-/*
- * Geometry. Hero.tsx makes this element square and 2.24x the porthole
- * (-inset-[62%]). The globe's disc is 0.8 of the porthole, so its edge is at a
- * radius of 0.8 / 2 / 2.24 = 0.179 of this element's width (35.7% in
- * closest-side radial terms).
- *
- * The shader box is the middle 60% of this element. PulsingBorder with
- * roundness 1 and a square aspect draws a circle of radius 0.5 * scale of its
- * box, so SCALE = 0.179 / 0.6 / 0.5 puts the line exactly on the globe's edge.
- * Its glow spreads to both sides of that line: the inner half is hidden behind
- * the globe, the outer half rises off the rim.
- */
-const BOX = 0.6;
-const SCALE = (0.8 / 2 / 2.24 / BOX) * 2;
-
-/** The no-WebGL light: a thin ultramarine line on the horizon with a faint red haze above it. */
-const FALLBACK = [
-  'radial-gradient(circle closest-side in oklch, transparent 35%, var(--color-signal-ink) 35.8%, var(--color-signal) 36.6%, transparent 38.5%)',
-  'radial-gradient(circle closest-side in oklch, transparent 36%, color-mix(in oklch, var(--color-star) 18%, transparent) 40%, color-mix(in oklch, var(--color-star) 7%, transparent) 45%, transparent 50%)',
-].join(', ');
+/** The no-WebGL light: a soft ultramarine halo around the globe (no red, so nothing can blend violet). */
+const FALLBACK =
+  'radial-gradient(circle closest-side in oklch, var(--color-signal) 30%, color-mix(in oklch, var(--color-signal) 55%, transparent) 38%, transparent 46%)';
 
 /**
- * The hero's light: an aurora seen low across the planet's edge from orbit, made
- * with Paper's PulsingBorder as a circle on the globe's rim. Its spots of colour
- * drift around the edge (so the light gathers on parts of the rim and moves, rather
- * than making an even ring), and its smoke throws faint wisps up off it. The
- * settings start from Paper's own "Northern lights" preset, with a thinner line,
- * a little more intensity and bloom, film grain written into the same shader
- * (GrainyPulsingBorder; `grain` sets its strength), and the brand colours: ultramarine and the
- * brighter signal blue, with the star's red as one spot colour in five, so it flickers through as an accent.
+ * The sphere ends in a hard cut (the shader multiplies by step(0, d) at the rim,
+ * with no smoothing), which shows as an aliased edge on a transparent background.
+ * EDGE_FADE masks it: a circle the height of the box (the sphere's size), solid to
+ * 70% of the radius (just inside the globe's edge, so the halo is at full strength
+ * where it meets the globe) and fading to nothing at 98%. One mask layer, which
+ * Firefox draws fine.
+ */
+const EDGE_FADE = 'radial-gradient(circle closest-side, oklch(0% 0 0) 70%, transparent 98%)';
+
+/**
+ * The hero's light behind the globe: a Paper GrainGradient in its sphere shape,
+ * colour moving inside a soft, grained ball on a transparent background, with Kai's
+ * settings from Paper's site (on a 16:9 canvas, so the shader box keeps that shape).
  *
- * Paper runs the motion on its own clock and pauses it off screen and in hidden
- * tabs; with reduced motion the speed is 0, so it holds one frame. During the
- * descent it fades out with the globe (.porthole .sun-glow in index.css, on the
- * same --fade phase), so the two leave together.
+ * The colours are stepped: signal, signal-deep, dark, star-deep, star (index.css
+ * :root). The shader blends neighbouring colours, and blue blended straight into
+ * red turns violet, so the red is reached through a dark step instead. Red is one
+ * colour in five, an accent where the light catches the ball.
+ *
+ * Size: Hero.tsx makes this element 2.24x the porthole. The 16:9 box at 86% of
+ * that is about 1.08 porthole widths tall, so the faded sphere reaches about 1.06
+ * porthole widths: a halo just outside the globe (whose disc is 0.8 of it).
+ *
+ * Paper runs the motion and pauses it off screen and in hidden tabs; with reduced
+ * motion the speed is 0. During the descent it fades out with the globe
+ * (.porthole .sun-glow in index.css, on the same --fade phase).
  */
 export function SunGlow({ className }: { className?: string }) {
   const [ref, state] = useShaderGate<HTMLDivElement>();
   const still = usePrefersReducedMotion();
 
-  const colors = useMemo(() => {
-    if (state !== 'live') return null;
-    const signal = toHex(token.signal());
-    const hi = themeHex('--color-signal-hi', '#2a3cff');
-    // Five colours, one of them red: the red shows in a fifth of the spots, an accent in the blue.
-    return [signal, hi, signal, toHex(token.star()), hi];
-  }, [state]);
+  const colors = useMemo(
+    () =>
+      state === 'live'
+        ? [token.signal(), token.signalDeep(), token.dark(), token.starDeep(), token.star()].map(toHex)
+        : null,
+    [state],
+  );
 
   return (
     <div
@@ -62,29 +57,21 @@ export function SunGlow({ className }: { className?: string }) {
     >
       {colors ? (
         <div
-          className="absolute top-1/2 left-1/2 aspect-square -translate-x-1/2 -translate-y-1/2"
-          style={{ width: `${BOX * 100}%` }}
+          className="absolute top-1/2 left-1/2 aspect-video w-[86%] -translate-x-1/2 -translate-y-1/2"
+          style={{ maskImage: EDGE_FADE, WebkitMaskImage: EDGE_FADE }}
         >
           <Suspense fallback={null}>
-            <GrainyPulsingBorder
+            <GrainGradient
               className="size-full"
               colors={colors}
               colorBack="#00000000"
-              speed={still ? 0 : 0.18}
+              speed={still ? 0 : 5.03}
               frame={0}
-              scale={SCALE}
-              roundness={1}
-              aspectRatio="square"
-              thickness={0.2}
-              softness={1}
-              intensity={0.2}
-              bloom={0.3}
-              spots={4}
-              spotSize={0.25}
-              pulse={0}
-              smoke={0.32}
-              smokeSize={0.5}
-              grain={0.45}
+              scale={0.98}
+              shape="sphere"
+              softness={0.89}
+              intensity={0.16}
+              noise={0.12}
               minPixelRatio={1}
               maxPixelCount={2_500_000}
             />
