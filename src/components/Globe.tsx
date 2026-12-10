@@ -3,6 +3,7 @@ import createGlobe, { type COBEOptions } from 'cobe';
 import { fixes, profile } from '../content';
 import { StarMark } from './StarMark';
 import { cn } from './ui';
+import { themeRgb } from '../themeColors';
 
 /**
  * The hero's globe (cobe, WebGL). It spins in and settles on DC, where Kai's red
@@ -19,25 +20,6 @@ const facing = ([lat, lon]: [number, number]) => ({ phi: Math.PI - (lon * RAD - 
 
 const HOME = fixes[0]!.location;
 const TARGET = facing(HOME);
-
-/**
- * Read a theme colour as cobe's 0–1 sRGB triple. The tokens are OKLCH (any CSS colour
- * works), so the browser does the conversion: paint one pixel of it on a 2D canvas
- * and read the sRGB bytes back. cobe draws in sRGB, so wide-gamut colours clamp here.
- */
-let probe: CanvasRenderingContext2D | null | undefined;
-function rgb(name: string, fallback: [number, number, number]): [number, number, number] {
-  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  if (probe === undefined) probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
-  if (!value || !probe) return fallback;
-  probe.clearRect(0, 0, 1, 1);
-  probe.fillStyle = 'transparent';
-  probe.fillStyle = value;
-  if (probe.fillStyle === 'rgba(0, 0, 0, 0)') return fallback; // not a colour the browser understands
-  probe.fillRect(0, 0, 1, 1);
-  const [r, g, b] = probe.getImageData(0, 0, 1, 1).data;
-  return [r! / 255, g! / 255, b! / 255];
-}
 
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 4);
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -72,11 +54,11 @@ export function Globe({
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     let size = Math.round(wrap.getBoundingClientRect().width) || 480;
 
-    const signal = rgb('--color-signal', [0.17, 0.17, 1]);
+    const signal = themeRgb('--color-signal', [0.17, 0.17, 1]);
     // cobe lights its dots at baseColor × mapBrightness: divide the grey down so the land
     // dots come out in the same concrete grey as the local chart's.
     const BRIGHT = 5;
-    const land = rgb('--color-bone', [0.8, 0.79, 0.77]).map((c) => c / BRIGHT) as [number, number, number];
+    const land = themeRgb('--color-bone', [0.8, 0.79, 0.77]).map((c) => c / BRIGHT) as [number, number, number];
 
     const base: COBEOptions = {
       width: size,
@@ -91,7 +73,7 @@ export function Globe({
       mapBaseBrightness: 0.02,
       baseColor: land,
       markerColor: signal,
-      glowColor: rgb('--color-globe-glow', [0.06, 0.06, 0.06]),
+      glowColor: themeRgb('--color-globe-glow', [0.06, 0.06, 0.06]),
       markerElevation: 0.01,
       scale: 1,
       // One invisible marker: the star is drawn over its anchor.
