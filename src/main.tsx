@@ -7,7 +7,9 @@ import './index.css';
 import { App } from './App';
 import { installInPageLinks } from './hooks';
 
-installInPageLinks();
+const removeInPageLinks = installInPageLinks();
+// Hot reload re-runs this module: take the old click listener out first.
+import.meta.hot?.dispose(removeInPageLinks);
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -1,4 +1,4 @@
-import { useEffect, useState, type MouseEvent, type ReactNode } from 'react';
+import { useState, type MouseEvent, type ReactNode } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
 import { ArrowTopRightIcon, Cross1Icon, DownloadIcon, FileTextIcon } from '@radix-ui/react-icons';
 import { button, cn } from './ui';
@@ -83,20 +83,47 @@ export function ViewerLink({
 }
 
 /** True where the browser can show a PDF inside the page (desktop browsers; not most phones). */
+function canInlinePdf() {
+  if (typeof navigator === 'undefined' || typeof window === 'undefined') return false;
+  if (navigator.pdfViewerEnabled === false) return false;
+  return !window.matchMedia?.('(pointer: coarse)').matches;
+}
+
+/** Decided on first render, so a phone never mounts the PDF iframe it will not use. */
 function useInlinePdf() {
-  const [inline, setInline] = useState(true);
-  useEffect(() => {
-    const coarse = window.matchMedia('(pointer: coarse)').matches;
-    setInline(navigator.pdfViewerEnabled !== false && !coarse);
-  }, []);
+  const [inline] = useState(canInlinePdf);
   return inline;
 }
 
 function ViewerBody({ item }: { item: Viewable }) {
   const inline = useInlinePdf();
+  const [loaded, setLoaded] = useState(false);
 
   if (inline) {
-    return <iframe src={`${item.src}#view=FitH&navpanes=0`} title={item.title} className="min-h-0 w-full flex-1 bg-bone-2" />;
+    return (
+      <div className="relative min-h-0 w-full flex-1 bg-bone-2">
+        <iframe
+          src={`${item.src}#view=FitH&navpanes=0`}
+          title={item.title}
+          aria-busy={!loaded}
+          onLoad={() => setLoaded(true)}
+          className="absolute inset-0 size-full"
+        />
+        {/* Stamped over the empty frame until the document has loaded. */}
+        <div
+          role="status"
+          aria-hidden={loaded}
+          className={cn(
+            'pointer-events-none absolute inset-0 grid place-items-center transition-opacity duration-200',
+            loaded && 'opacity-0',
+          )}
+        >
+          <p className="border-2 border-ink bg-bone px-4 py-3 stamp text-ink-muted motion-safe:animate-pulse">
+            Loading · {item.title}
+          </p>
+        </div>
+      </div>
+    );
   }
 
   return (

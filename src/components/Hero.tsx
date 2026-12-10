@@ -1,9 +1,10 @@
 import { useCallback, useState, type CSSProperties, type ReactNode } from 'react';
 import { ArrowDownIcon, EnvelopeClosedIcon, FileTextIcon, GitHubLogoIcon, LinkedInLogoIcon } from '@radix-ui/react-icons';
 import { facts, profile, projects } from '../content';
-import { useScrollProgress, useStickyProgress } from '../hooks';
+import { usePrefersReducedMotion, useScrollProgress, useStickyProgress } from '../hooks';
 import { FixChart } from './FixChart';
 import { Globe } from './Globe';
+import { SunGlow } from './SunGlow';
 import { TopoBackground } from './TopoBackground';
 import { ViewerLink } from './Viewer';
 import { button, cn, IconLink } from './ui';
@@ -34,6 +35,8 @@ export function Hero() {
   // Without WebGL the globe cannot draw, so the local chart takes the porthole.
   const [noGlobe, setNoGlobe] = useState(false);
   const onGlobeError = useCallback(() => setNoGlobe(true), []);
+  // The stacked chart below the globe is for reduced motion only; otherwise the descent's chart is the one.
+  const reducedMotion = usePrefersReducedMotion();
   const certified = facts.find((f) => f.label === 'Certified')!;
   const studied = facts.find((f) => f.label === 'Studied')!;
 
@@ -112,10 +115,6 @@ export function Hero() {
                   </IconLink>
                 </div>
               </div>
-              <p className="mt-6 max-w-xl border-t border-ink/25 pt-4 text-[0.95em] leading-relaxed text-pretty text-ink-muted lg:[@media(max-height:1100px)]:hidden">
-                I work alongside systems engineers in KBR’s National Security Solutions group. Before that, I was on the
-                other end of the pipeline, labeling and quality-checking the geospatial data that trains AI models.
-              </p>
             </div>
           </div>
 
@@ -129,38 +128,38 @@ export function Hero() {
               ref={portholeRef}
               className="porthole relative motion-safe:max-lg:sticky motion-safe:max-lg:top-[max(4.5rem,calc(50svh-min(50vw-1rem,13rem,50svh-3rem)))]"
             >
-              <div aria-hidden className="sun pointer-events-none absolute -inset-[62%] translate-x-[13%] translate-y-[15%]" />
+              <SunGlow className="absolute -inset-[62%] translate-x-[13%] translate-y-[15%]" />
               <Reticle />
               {noGlobe ? (
                 <FixChart />
               ) : (
                 <>
                   <Globe descent={descent} near={near} onError={onGlobeError} />
-                  <FixChart className="descent-in" />
+                  {reducedMotion ? null : <FixChart className="descent-in" />}
                 </>
               )}
             </div>
             <div aria-hidden className="hidden h-[85svh] motion-safe:max-lg:block" />
-            {noGlobe ? null : <FixChart className="descent-stack rise-in mt-12" />}
+            {noGlobe || !reducedMotion ? null : <FixChart className="descent-stack rise-in mt-12" />}
           </div>
         </div>
 
         {/* The belt along the bottom: the grain gradient, then the project manifest (wide screens; Projects lists them below). */}
         <div aria-hidden className="ember-band h-2 shrink-0" />
         <nav aria-label="Projects" className="relative hidden shrink-0 border-t-2 border-on-chassis bg-chassis lg:block">
-          <ol className="container-site container-hero grid grid-cols-5">
+          <ol className="container-site container-hero grid grid-cols-5 grid-rows-[auto_1fr]">
             {projects.map((p, i) => {
               const kbr = p.kind === 'work';
               return (
-                <li key={p.id} className={cn('rise-in', i > 0 && 'border-l border-on-chassis/20')} style={d(1100 + i * 80)}>
+                <li key={p.id} className={cn('rise-in row-span-2 grid grid-rows-subgrid', i > 0 && 'border-l border-on-chassis/20')} style={d(1100 + i * 80)}>
                   <a
                     href={`#project-${p.id}`}
-                    className="group block h-full py-4 pr-3 pl-4 transition-colors duration-150 hover:bg-chassis-3 focus-visible:bg-chassis-3 focus-visible:outline-none"
+                    className="group row-span-2 grid grid-rows-subgrid py-4 pr-3 pl-4 transition-colors duration-150 hover:bg-chassis-3 focus-visible:bg-chassis-3 focus-visible:outline-none"
                   >
-                    <span className={cn('block truncate stamp', kbr ? 'text-signal-ink' : 'text-on-chassis-subtle')}>
+                    <span className={cn('line-clamp-2 stamp', kbr ? 'text-signal-ink' : 'text-on-chassis-subtle')}>
                       {p.context}
                     </span>
-                    <span className="mt-1.5 block font-display text-[1.05em] leading-tight font-bold text-balance [font-stretch:115%] group-hover:underline group-focus-visible:underline">
+                    <span className="mt-1.5 font-display text-[1.05em] leading-tight font-bold text-balance [font-stretch:115%] group-hover:underline group-focus-visible:underline">
                       {p.title}
                     </span>
                   </a>
