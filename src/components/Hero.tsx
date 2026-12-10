@@ -109,7 +109,7 @@ export function Hero() {
                   <ArrowDownIcon aria-hidden />
                 </a>
                 {/* One action; the résumé lives in the header, always in reach. The ways to reach Kai sit in one joined strip. */}
-                <IconStrip>
+                <IconStrip label="Contact">
                   <IconLink tone="bone" joined href={`mailto:${profile.email}`} label="Email">
                     <EnvelopeClosedIcon aria-hidden className="size-5" />
                   </IconLink>

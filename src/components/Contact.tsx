@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, Suspense } from 'react';
 import { StaticRadialGradient } from './shaders/lazy';
+import { Button } from '@base-ui/react/button';
 import { Toast } from '@base-ui/react/toast';
 import { CheckIcon, CopyIcon, EnvelopeClosedIcon, FileTextIcon, GitHubLogoIcon, LinkedInLogoIcon } from '@radix-ui/react-icons';
 import { profile } from '../content';
@@ -105,15 +106,14 @@ export function Contact() {
                 <EnvelopeClosedIcon aria-hidden />
                 Email me
               </a>
-              <button
-                type="button"
+              <Button
                 onClick={copyEmail}
                 className={cn(button.ghostChassis, 'border-on-signal/60 text-on-signal hover:border-on-signal [--keyline:var(--color-chassis)]')}
               >
                 {copied ? <CheckIcon aria-hidden /> : <CopyIcon aria-hidden />}
                 {/* The toast announces the copy; the label only changes for sighted users. */}
                 <span>{copied ? 'Copied' : 'Copy address'}</span>
-              </button>
+              </Button>
             </div>
           </div>
 

@@ -1,5 +1,6 @@
 import { type ReactNode } from 'react';
 import { Toast } from '@base-ui/react/toast';
+import { Toolbar } from '@base-ui/react/toolbar';
 import { Tooltip } from '@base-ui/react/tooltip';
 import { CheckIcon, Cross2Icon } from '@radix-ui/react-icons';
 import { useReveal } from '../hooks';
@@ -148,9 +149,17 @@ export const tooltipPopup =
 const JOINED_CELL =
   'grid aspect-square h-full place-items-center text-ink transition-colors duration-150 hover:bg-ink hover:text-bone focus-visible:bg-ink focus-visible:text-bone focus-visible:outline-none';
 
-/** A row of joined icon links on bone: one 2px ink plate, the height of a button, split by ink rules. */
-export function IconStrip({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn('flex h-12 divide-x-2 divide-ink border-2 border-ink', className)}>{children}</div>;
+/**
+ * A row of joined icon links on bone: one 2px ink plate, the height of a button,
+ * split by ink rules. It is a Base UI Toolbar, so the row is one tab stop and the
+ * arrow keys move between its links; fill it with `IconLink joined`.
+ */
+export function IconStrip({ children, label, className }: { children: ReactNode; label: string; className?: string }) {
+  return (
+    <Toolbar.Root aria-label={label} className={cn('flex h-12 divide-x-2 divide-ink border-2 border-ink', className)}>
+      {children}
+    </Toolbar.Root>
+  );
 }
 
 export function IconLink({
@@ -164,25 +173,31 @@ export function IconLink({
   label: string;
   children: ReactNode;
   tone?: Tone;
-  /** One cell of a joined strip (IconStrip): no edge of its own, and hover inverts the cell instead of lifting it. */
+  /** One cell of an IconStrip (rendered as its Toolbar.Link): no edge of its own, and hover inverts the cell instead of lifting it. */
   joined?: boolean;
 }) {
-  const external = href.startsWith('http');
+  const linkProps = {
+    href,
+    'aria-label': label,
+    ...(href.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {}),
+  };
   return (
     <Tooltip.Root>
       <Tooltip.Trigger
         render={
-          <a
-            href={href}
-            aria-label={label}
-            {...(external ? { target: '_blank', rel: 'noreferrer' } : {})}
-            className={joined ? JOINED_CELL : cn(
-              'grid size-12 place-items-center border-2 transition-[translate,box-shadow,color,border-color] duration-150 hover:keyline focus-visible:keyline focus-visible:outline-none',
-              tone === 'chassis'
-                ? 'border-on-chassis/25 text-on-chassis-muted hover:border-on-chassis hover:text-on-chassis [--keyline:var(--color-signal)]'
-                : 'border-ink/30 text-ink hover:border-ink [--keyline:var(--color-signal)]',
-            )}
-          />
+          joined ? (
+            <Toolbar.Link {...linkProps} className={JOINED_CELL} />
+          ) : (
+            <a
+              {...linkProps}
+              className={cn(
+                'grid size-12 place-items-center border-2 transition-[translate,box-shadow,color,border-color] duration-150 hover:keyline focus-visible:keyline focus-visible:outline-none',
+                tone === 'chassis'
+                  ? 'border-on-chassis/25 text-on-chassis-muted hover:border-on-chassis hover:text-on-chassis [--keyline:var(--color-signal)]'
+                  : 'border-ink/30 text-ink hover:border-ink [--keyline:var(--color-signal)]',
+              )}
+            />
+          )
         }
       >
         {children}
