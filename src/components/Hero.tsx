@@ -151,7 +151,7 @@ export function Hero() {
         </div>
 
         {/* The belt along the bottom: the grain gradient, then the project manifest (wide screens; Projects lists them below). */}
-        <div aria-hidden className="ember-band h-2 shrink-0" />
+        <div aria-hidden className="signal-band h-2 shrink-0" />
         <nav aria-label="Projects" className="relative hidden shrink-0 border-t-2 border-on-chassis bg-chassis lg:block">
           <ol className="container-site container-hero grid grid-cols-5 grid-rows-[auto_1fr]">
             {projects.map((p, i) => {

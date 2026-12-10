@@ -5,7 +5,7 @@ import { Toast } from '@base-ui/react/toast';
 import { CheckIcon, CopyIcon, EnvelopeClosedIcon, FileTextIcon, GitHubLogoIcon, LinkedInLogoIcon } from '@radix-ui/react-icons';
 import { profile } from '../content';
 import { useReveal } from '../hooks';
-import { mixRgb, token, toHex, useShaderGate } from './shaders/gate';
+import { mixOklch, token, toHex, useShaderGate } from './shaders/gate';
 import { StarMark } from './StarMark';
 import { TopoBackground } from './TopoBackground';
 import { ViewerLink } from './Viewer';
@@ -22,7 +22,8 @@ export function Contact() {
   const plateColors = useMemo(() => {
     if (plateState !== 'live') return null;
     const signal = token.signal();
-    return { back: toHex(signal), stops: [toHex(signal), toHex(mixRgb(signal, token.ember(), 0.55)), toHex(token.ember())] };
+    // Rim to core: mostly signal, the red only in the corner it burns from (an accent), the step between mixed in oklch.
+    return { back: toHex(signal), stops: [toHex(signal), toHex(signal), toHex(mixOklch('signal', 'star', 0.5)), toHex(token.star())] };
   }, [plateState]);
 
   useEffect(() => () => window.clearTimeout(copiedTimer.current), []);
@@ -61,12 +62,12 @@ export function Contact() {
         <div className="min-w-0">
           {/* The address plate: the signal's one full field on the page. */}
           {/*
-            The plate's field is a Paper StaticRadialGradient: the signal blue with the ember
+            The plate's field is a Paper StaticRadialGradient: the signal blue with the red
             burning in from the bottom-right corner, grained. The shader sits behind the text
-            (isolate + -z-10); the .ember-plate CSS gradient underneath is what shows before it
+            (isolate + -z-10); the .signal-plate CSS gradient underneath is what shows before it
             mounts and when WebGL is unavailable.
           */}
-          <div ref={plateRef} className="ember-plate relative isolate border-2 border-signal p-6 text-on-signal sm:p-8">
+          <div ref={plateRef} className="signal-plate relative isolate border-2 border-signal p-6 text-on-signal sm:p-8">
             {plateColors ? (
               <Suspense fallback={null}>
                 <StaticRadialGradient

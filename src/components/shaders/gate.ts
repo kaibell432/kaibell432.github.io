@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { themeRgb } from '../../themeColors';
+import { cssRgb, themeRgb } from '../../themeColors';
 
 /**
  * Shared plumbing for the Paper shader surfaces (hero sun and contact
@@ -76,13 +76,17 @@ export type Rgb = [number, number, number];
 /** A theme colour as sRGB (see themeColors.ts); the fallbacks are the sRGB renderings of the tokens. */
 export const token = {
   signal: () => themeRgb('--color-signal', [0, 0.25, 0.945]),
-  ember: () => themeRgb('--color-ember', [0.965, 0.278, 0.149]),
   star: () => themeRgb('--color-star', [1, 0.098, 0.267]),
 };
 
-/** `a` mixed toward `b` by `t` (0 to 1), in sRGB. */
-export function mixRgb(a: Rgb, b: Rgb, t: number): Rgb {
-  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+/**
+ * Two theme colours mixed in oklch, as the page would mix them, for a shader:
+ * `t` is how far from `a` toward `b` (0 is all `a`). Names are token names
+ * without the prefix, e.g. mixOklch('signal', 'star', 0.5).
+ */
+export function mixOklch(a: string, b: string, t: number): Rgb {
+  const pct = Math.round((1 - t) * 1000) / 10;
+  return cssRgb(`color-mix(in oklch, var(--color-${a}) ${pct}%, var(--color-${b}))`, token.signal());
 }
 
 /** '#rrggbb', the colour format Paper parses. */

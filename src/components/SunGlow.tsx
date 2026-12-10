@@ -20,10 +20,10 @@ import { themeHex } from '../themeColors';
 const BOX = 0.6;
 const SCALE = (0.8 / 2 / 2.24 / BOX) * 2;
 
-/** The no-WebGL light: a thin ultramarine line on the horizon with a soft vermilion haze above it. */
+/** The no-WebGL light: a thin ultramarine line on the horizon with a faint red haze above it. */
 const FALLBACK = [
-  'radial-gradient(circle closest-side, transparent 35%, var(--color-signal-ink) 35.8%, var(--color-signal) 36.6%, transparent 38.5%)',
-  'radial-gradient(circle closest-side, transparent 36%, color-mix(in oklab, var(--color-ember) 30%, transparent) 40%, color-mix(in oklab, var(--color-ember) 12%, transparent) 45%, transparent 50%)',
+  'radial-gradient(circle closest-side in oklch, transparent 35%, var(--color-signal-ink) 35.8%, var(--color-signal) 36.6%, transparent 38.5%)',
+  'radial-gradient(circle closest-side in oklch, transparent 36%, color-mix(in oklch, var(--color-star) 18%, transparent) 40%, color-mix(in oklch, var(--color-star) 7%, transparent) 45%, transparent 50%)',
 ].join(', ');
 
 /**
@@ -33,8 +33,8 @@ const FALLBACK = [
  * than making an even ring), and its smoke throws faint wisps up off it. The
  * settings start from Paper's own "Northern lights" preset, with a thinner line,
  * a little more intensity and bloom, film grain written into the same shader
- * (GrainyPulsingBorder; `grain` sets its strength), and the brand colours: ultramarine, the brighter signal blue, vermilion, and
- * ultramarine again so blue leads. No scarlet: the star keeps the only red.
+ * (GrainyPulsingBorder; `grain` sets its strength), and the brand colours: ultramarine and the
+ * brighter signal blue, with the star's red as one spot colour in five, so it flickers through as an accent.
  *
  * Paper runs the motion on its own clock and pauses it off screen and in hidden
  * tabs; with reduced motion the speed is 0, so it holds one frame. During the
@@ -48,7 +48,9 @@ export function SunGlow({ className }: { className?: string }) {
   const colors = useMemo(() => {
     if (state !== 'live') return null;
     const signal = toHex(token.signal());
-    return [signal, themeHex('--color-signal-hi', '#2a3cff'), toHex(token.ember()), signal];
+    const hi = themeHex('--color-signal-hi', '#2a3cff');
+    // Five colours, one of them red: the red shows in a fifth of the spots, an accent in the blue.
+    return [signal, hi, signal, toHex(token.star()), hi];
   }, [state]);
 
   return (

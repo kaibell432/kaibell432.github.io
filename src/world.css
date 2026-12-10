@@ -6,7 +6,7 @@
  * full chroma. Globe.tsx reads these through the browser, so any CSS colour works.
  *
  * The Data Plate world: a warm charcoal chassis, raw concrete-grey plates, one
- * ultramarine signal burning out to ember, and Kai's red star. Roles, not hues:
+ * ultramarine signal, and Kai's red star as its accent. Roles, not hues:
  * components use these names.
  */
 @theme {
@@ -26,7 +26,6 @@
   --color-ink-muted: oklch(38.59% 0.0084 97.54); /* Dark taupe grey */
 
   /* The gradient's warm end. */
-  --color-ember: oklch(64.84% 0.2168 32.58); /* Vermilion */
 
   /* Signal: the action, current or KBR work, and the globe's route. Codes nothing else. */
   --color-signal: oklch(48.59% 0.2653 263.65); /* Ultramarine */
