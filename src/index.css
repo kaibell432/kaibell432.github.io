@@ -148,29 +148,30 @@
 
 /*
  * The band (the hero's lower edge, the footer): a thin ultramarine bar that fades
- * in from the left and brightens, with a short red segment at its far end. The two
- * meet at a hard stop across a hairline gap, like the last cell of a gauge, so
- * there is no blend between them: blended, blue and red turn violet, and stepped
- * through dark they read as a break in so thin a line. Interpolated in oklch
- * (from transparent, which has no hue, it fades in as pure signal). The first
- * declaration is the fallback for a browser without oklch interpolation.
+ * in from the left and brightens, then fades out to transparent, and a short red
+ * segment fades in from transparent at its far end. Blue and red never touch:
+ * blended they turn violet, and stepped through a dark tone they read as a break
+ * in so thin a line, so the gap between them is a fade through transparency
+ * instead. Interpolated in oklch: transparent has no hue, so each side fades in
+ * or out as its own pure colour. The first declaration is the fallback for a
+ * browser without oklch interpolation.
  */
 .signal-band {
   background-image: linear-gradient(
     90deg,
     transparent 0%,
     var(--color-signal) 30%,
-    var(--color-signal-hi) 87.5%,
-    transparent 87.5% 88.25%,
-    var(--color-star) 88.25%
+    var(--color-signal-hi) 80%,
+    transparent 87.5%,
+    var(--color-star) 95%
   );
   background-image: linear-gradient(
     in oklch 90deg,
     transparent 0%,
     var(--color-signal) 30%,
-    var(--color-signal-hi) 87.5%,
-    transparent 87.5% 88.25%,
-    var(--color-star) 88.25%
+    var(--color-signal-hi) 80%,
+    transparent 87.5%,
+    var(--color-star) 95%
   );
 }
 
