@@ -76,6 +76,7 @@ export type Rgb = [number, number, number];
 /** A theme colour as sRGB (see themeColors.ts); the fallbacks are the sRGB renderings of the tokens. */
 export const token = {
   signal: () => themeRgb('--color-signal', [0, 0.25, 0.945]),
+  signalHi: () => themeRgb('--color-signal-hi', [0.16, 0.24, 1]),
   star: () => themeRgb('--color-star', [1, 0.098, 0.267]),
   /** The steps between blue and red (index.css :root): shaders blend neighbours, so they get the same stops as the CSS. */
   signalDeep: () => themeRgb('--signal-deep', [0.02, 0.1, 0.42]),

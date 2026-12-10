@@ -23,10 +23,12 @@ const EDGE_FADE = 'radial-gradient(circle closest-side, oklch(0% 0 0) 70%, trans
  * colour moving inside a soft, grained ball on a transparent background, with Kai's
  * settings from Paper's site (on a 16:9 canvas, so the shader box keeps that shape).
  *
- * The colours are stepped: signal, signal-deep, dark, star-deep, star (index.css
- * :root). The shader blends neighbouring colours, and blue blended straight into
- * red turns violet, so the red is reached through a dark step instead. Red is one
- * colour in five, an accent where the light catches the ball.
+ * The colours are stepped: signal-hi, signal, signal-deep, dark, star-deep, star
+ * (index.css :root). The shader blends neighbouring colours, and blue blended
+ * straight into red turns violet, so the red is reached through a dark step
+ * instead. Red is one colour in six, an accent where the light catches the ball.
+ * It moves slower than Kai's Paper setting (3.4 rather than 5.03), so it reads as
+ * ambient.
  *
  * Size: Hero.tsx makes this element 2.24x the porthole. The 16:9 box at 86% of
  * that is about 1.08 porthole widths tall, so the faded sphere reaches about 1.06
@@ -43,7 +45,7 @@ export function SunGlow({ className }: { className?: string }) {
   const colors = useMemo(
     () =>
       state === 'live'
-        ? [token.signal(), token.signalDeep(), token.dark(), token.starDeep(), token.star()].map(toHex)
+        ? [token.signalHi(), token.signal(), token.signalDeep(), token.dark(), token.starDeep(), token.star()].map(toHex)
         : null,
     [state],
   );
@@ -65,7 +67,7 @@ export function SunGlow({ className }: { className?: string }) {
               className="size-full"
               colors={colors}
               colorBack="#00000000"
-              speed={still ? 0 : 5.03}
+              speed={still ? 0 : 3.4}
               frame={0}
               scale={0.98}
               shape="sphere"
