@@ -28,9 +28,17 @@ const FALLBACK = [
  * so the shader box keeps that shape); colours come from the theme tokens.
  * Hero.tsx positions it through className.
  *
+ * The sphere shape ends in a hard cut (the shader multiplies by step(0, d) at the
+ * rim, with no smoothing), which shows as an aliased edge on a transparent
+ * background. EDGE_FADE masks it out: a circle the height of the box (the sphere's
+ * size) that fades to nothing just inside the rim. One mask layer, which Firefox
+ * draws fine.
+ *
  * Paper runs the motion itself and pauses it while the canvas is off screen or the
  * tab is hidden. With reduced motion the speed is 0, so it holds one frame.
  */
+const EDGE_FADE = 'radial-gradient(circle closest-side, oklch(0% 0 0) 50%, transparent 90%)';
+
 export function SunGlow({ className }: { className?: string }) {
   const [ref, state] = useShaderGate<HTMLDivElement>();
   const still = usePrefersReducedMotion();
@@ -48,7 +56,10 @@ export function SunGlow({ className }: { className?: string }) {
       style={state === 'off' ? { backgroundImage: FALLBACK, opacity: 0.9 } : undefined}
     >
       {colors ? (
-        <div className="absolute top-1/2 left-1/2 aspect-video w-full -translate-x-1/2 -translate-y-1/2">
+        <div
+          className="absolute top-1/2 left-1/2 aspect-video w-full -translate-x-1/2 -translate-y-1/2"
+          style={{ maskImage: EDGE_FADE, WebkitMaskImage: EDGE_FADE }}
+        >
           <Suspense fallback={null}>
             <GrainGradient
               className="size-full"
