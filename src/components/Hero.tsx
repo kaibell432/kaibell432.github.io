@@ -4,7 +4,7 @@ import { facts, profile, projects } from '../content';
 import { usePrefersReducedMotion, useScrollProgress, useStickyProgress } from '../hooks';
 import { FixChart } from './FixChart';
 import { Globe } from './Globe';
-import { SunGlow } from './SunGlow';
+import { HeroCorners } from './HeroCorners';
 import { TopoBackground } from './TopoBackground';
 import { button, cn, IconLink, IconStrip } from './ui';
 
@@ -52,6 +52,7 @@ export function Hero() {
     >
       {/* overflow-clip, not hidden: hidden would make this a scroll container and stop the porthole pinning below lg. */}
       <div className="relative flex flex-col overflow-clip lg:sticky lg:top-0 lg:h-svh motion-reduce:lg:static motion-reduce:lg:h-auto">
+        <HeroCorners />
         <TopoBackground terrain="hero" parallax />
 
         <div ref={stageRef} className="container-site container-hero relative grid flex-1 grid-cols-1 items-center gap-10 motion-reduce:lg:items-start min-h-0 pt-[5.75rem] pb-10 lg:grid-cols-12 lg:gap-8 lg:pt-[5.5rem] lg:pb-6">
@@ -134,7 +135,6 @@ export function Hero() {
               ref={portholeRef}
               className="porthole relative motion-safe:max-lg:sticky motion-safe:max-lg:top-[max(4.5rem,calc(50svh-min(50vw-1rem,13rem,50svh-3rem)))]"
             >
-              <SunGlow className="absolute -inset-[62%]" />
               <Reticle />
               {noGlobe ? (
                 <FixChart />
@@ -151,7 +151,7 @@ export function Hero() {
         </div>
 
         {/* The belt along the bottom: the grain gradient, then the project manifest (wide screens; Projects lists them below). */}
-        <div aria-hidden className="ember-band h-2 shrink-0" />
+        <div aria-hidden className="signal-band h-2 shrink-0" />
         <nav aria-label="Projects" className="relative hidden shrink-0 border-t-2 border-on-chassis bg-chassis lg:block">
           <ol className="container-site container-hero grid grid-cols-5 grid-rows-[auto_1fr]">
             {projects.map((p, i) => {

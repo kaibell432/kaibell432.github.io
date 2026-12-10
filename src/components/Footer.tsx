@@ -5,7 +5,7 @@ import { StarMark } from './StarMark';
 export function Footer() {
   return (
     <footer className="border-t-2 border-on-chassis/15 bg-chassis-2 text-on-chassis-subtle">
-      <div aria-hidden className="ember-band h-1.5" />
+      <div aria-hidden className="signal-band h-1.5" />
       <div className="container-site flex flex-col gap-4 py-8 sm:flex-row sm:items-center sm:justify-between">
         <p className="flex items-center gap-2.5 stamp">
           <StarMark className="w-3.5" />© {new Date().getFullYear()} {profile.name}

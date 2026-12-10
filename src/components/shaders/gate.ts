@@ -76,14 +76,14 @@ export type Rgb = [number, number, number];
 /** A theme colour as sRGB (see themeColors.ts); the fallbacks are the sRGB renderings of the tokens. */
 export const token = {
   signal: () => themeRgb('--color-signal', [0, 0.25, 0.945]),
-  ember: () => themeRgb('--color-ember', [0.965, 0.278, 0.149]),
+  signalHi: () => themeRgb('--color-signal-hi', [0.16, 0.24, 1]),
   star: () => themeRgb('--color-star', [1, 0.098, 0.267]),
+  /** The steps between blue and red (index.css :root): shaders blend neighbours, so they get the same stops as the CSS. */
+  signalDeep: () => themeRgb('--signal-deep', [0.02, 0.1, 0.42]),
+  dark: () => themeRgb('--dark-step', [0.08, 0.08, 0.08]),
+  starDeep: () => themeRgb('--star-deep', [0.45, 0.04, 0.1]),
 };
 
-/** `a` mixed toward `b` by `t` (0 to 1), in sRGB. */
-export function mixRgb(a: Rgb, b: Rgb, t: number): Rgb {
-  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-}
 
 /** '#rrggbb', the colour format Paper parses. */
 export function toHex(rgb: Rgb): string {

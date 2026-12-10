@@ -106,6 +106,18 @@
  * its edges stay lined up with the hero's.
  */
 :root {
+  /*
+   * The steps between blue and red. Blended directly, signal and star turn violet
+   * on the way (any blend of the two does), so every gradient that joins them
+   * passes through these instead: the signal deepened, a dark step, the star
+   * deepened. The deep tones are the tokens themselves with lightness and chroma
+   * lowered (oklch relative colour), so they keep the exact brand hues. The dark
+   * step has no hue (none), so in an oklch blend it takes each neighbour's hue and
+   * cannot tint green or purple on either side.
+   */
+  --signal-deep: oklch(from var(--color-signal) calc(l * 0.6) calc(c * 0.6) h);
+  --dark-step: oklch(19% 0 none);
+  --star-deep: oklch(from var(--color-star) calc(l * 0.58) calc(c * 0.7) h);
   --fluid: clamp(1rem, min(0.4464vw + 9.57px, 0.8333vh + 8.5px), 1.4rem);
 }
 .hero-fluid {
@@ -127,7 +139,7 @@
 
 /* A faint graticule for the grey bands. */
 .survey {
-  --grid-line: color-mix(in oklab, var(--color-ink) 6%, transparent);
+  --grid-line: color-mix(in oklch, var(--color-ink) 6%, transparent);
   background-image:
     linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
     linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
@@ -135,25 +147,31 @@
 }
 
 /*
- * The gradient, from the moodboard: ultramarine burning out to ember. A thin
- * band (the hero's lower edge, the footer), in plain CSS: no texture image, no
- * canvas. The first declaration is the fallback for a browser that can't
- * interpolate in oklab.
+ * The band (the hero's lower edge, the footer): a thin ultramarine bar that fades
+ * in from the left and brightens, then fades out to transparent, and a short red
+ * segment fades in from transparent at its far end. Blue and red never touch:
+ * blended they turn violet, and stepped through a dark tone they read as a break
+ * in so thin a line, so the gap between them is a fade through transparency
+ * instead. Interpolated in oklch: transparent has no hue, so each side fades in
+ * or out as its own pure colour. The first declaration is the fallback for a
+ * browser without oklch interpolation.
  */
-.ember-band {
+.signal-band {
   background-image: linear-gradient(
     90deg,
-    var(--color-chassis) 0%,
-    var(--color-signal) 28%,
-    color-mix(in oklab, var(--color-signal), var(--color-ember)) 58%,
-    var(--color-ember) 100%
+    transparent 0%,
+    var(--color-signal) 30%,
+    var(--color-signal-hi) 80%,
+    transparent 87.5%,
+    var(--color-star) 95%
   );
   background-image: linear-gradient(
-    in oklab 90deg,
-    var(--color-chassis) 0%,
-    var(--color-signal) 28%,
-    color-mix(in oklab, var(--color-signal), var(--color-ember)) 58%,
-    var(--color-ember) 100%
+    in oklch 90deg,
+    transparent 0%,
+    var(--color-signal) 30%,
+    var(--color-signal-hi) 80%,
+    transparent 87.5%,
+    var(--color-star) 95%
   );
 }
 
@@ -162,13 +180,17 @@
  * gradient) over this; this is what shows before the shader mounts and when WebGL
  * is unavailable, so it carries the same palette with no texture.
  */
-.ember-plate {
+.signal-plate {
   background-color: var(--color-signal);
+  background-image: radial-gradient(120% 140% at 100% 100%, var(--color-star) 0%, var(--color-chassis) 20%, transparent 42%);
+  /* From the corner: star, star-deep, dark, signal-deep, then the signal field (no violet: red never meets blue directly). */
   background-image: radial-gradient(
-    120% 140% at 100% 100%,
-    var(--color-ember) 0%,
-    color-mix(in oklab, var(--color-signal) 55%, var(--color-ember)) 28%,
-    transparent 62%
+    120% 140% at 100% 100% in oklch,
+    var(--color-star) 0%,
+    var(--star-deep) 9%,
+    var(--dark-step) 17%,
+    var(--signal-deep) 27%,
+    transparent 42%
   );
 }
 
@@ -191,10 +213,6 @@
   display: none;
 }
 @media (prefers-reduced-motion: no-preference) {
-  /* The glow behind the globe fades with it, so the two leave together as the map takes over. */
-  .porthole .sun-glow {
-    opacity: calc(var(--glow-base, 1) * (1 - var(--fade)));
-  }
   /* As the globe outgrows its canvas, its edge feathers out instead of clipping. */
   .descent-out {
     opacity: calc(1 - var(--fade));
@@ -230,8 +248,8 @@
 /* Map labels knock the dots out behind them with a halo in the sphere's black. */
 /* Location labels (the globe's and the chart's fixes) sit on a small charcoal plate instead. */
 .map-tag {
-  border: 1px solid color-mix(in oklab, var(--color-on-chassis) 20%, transparent);
-  background: color-mix(in oklab, var(--color-chassis) 90%, transparent);
+  border: 1px solid color-mix(in oklch, var(--color-on-chassis) 20%, transparent);
+  background: color-mix(in oklch, var(--color-chassis) 90%, transparent);
   padding: 0.375rem 0.5rem;
   box-shadow: 0 2px 10px var(--color-globe-sphere);
 }
@@ -268,16 +286,21 @@
     animation: globe-in 1400ms var(--ease-out-expo) 160ms both;
   }
 
-  /* Kai's star on the fix: blooms with a quarter turn, then the tail drops. */
-  .star-fix .star-body {
-    /* The star's centre in its 100-wide view box (the tailed body is clipped, so fill-box would centre on the whole tail). */
-    transform-box: view-box;
-    transform-origin: 50px 50px;
+  /*
+   * Kai's star on the fix: blooms with a quarter turn, then the tail drops. The star
+   * is one element (StarMark), so both run on it: the bloom turns it around the
+   * star's centre (--star-cy), and the tail is held back by a clip showing the body
+   * alone (--tail-hidden) until it drops in.
+   */
+  .star-fix {
+    transform-origin: 50% var(--star-cy, 50%);
     animation: star-bloom 900ms var(--ease-out-expo) 1900ms both;
   }
 
-  .star-fix .star-tail-draw {
-    animation: star-tail 900ms var(--ease-out-expo) 2400ms both;
+  .star-fix.star-tail-draw {
+    animation:
+      star-bloom 900ms var(--ease-out-expo) 1900ms both,
+      star-tail 900ms var(--ease-out-expo) 2400ms both;
   }
 
   /* Section reveals (useReveal sets data-shown): the header rule draws, the name stamps. */
@@ -367,7 +390,7 @@
 
 @keyframes star-tail {
   from {
-    clip-path: inset(0 0 100% 0);
+    clip-path: inset(0 0 var(--tail-hidden, 100%) 0);
   }
   to {
     clip-path: inset(0 0 0 0);
@@ -376,21 +399,15 @@
 
 /* The sign-off star in Contact: blooms when the band comes into view, then its tail drops. */
 @media (prefers-reduced-motion: no-preference) {
-  .reveal .sign-off .star-body {
-    transform-box: view-box;
-    transform-origin: 50px 50px;
-    transition: transform 900ms var(--ease-out-expo) 200ms;
+  .reveal .sign-off {
+    transform-origin: 50% var(--star-cy, 50%);
+    transition:
+      transform 900ms var(--ease-out-expo) 200ms,
+      clip-path 1400ms var(--ease-out-expo) 700ms;
   }
 
-  .reveal[data-armed]:not([data-shown]) .sign-off .star-body {
+  .reveal[data-armed]:not([data-shown]) .sign-off {
     transform: scale(0) rotate(-90deg);
-  }
-
-  .reveal .sign-off .star-tail {
-    transition: clip-path 1400ms var(--ease-out-expo) 700ms;
-  }
-
-  .reveal[data-armed]:not([data-shown]) .sign-off .star-tail {
-    clip-path: inset(0 0 100% 0);
+    clip-path: inset(0 0 var(--tail-hidden, 100%) 0);
   }
 }
