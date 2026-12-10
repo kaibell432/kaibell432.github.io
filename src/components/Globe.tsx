@@ -4,11 +4,12 @@ import { fixes, profile } from '../content';
 import { StarMark } from './StarMark';
 import { cn } from './ui';
 import { themeRgb } from '../themeColors';
+import { DESCENT_ZOOM, GLOBE_SPHERE } from './fixGeo';
 
 /**
  * The hero's globe (cobe, WebGL). It spins in and settles on DC, where Kai's red
- * star stands on the fix through cobe's anchor element, the tip of its tail on the
- * point. Dragging spins it; on release it drifts back. `descent` (0 to 1, from the
+ * star stands on the fix (placed by projecting the point here, with cobe's own maths),
+ * the tip of its tail on the point. Dragging spins it; on release it drifts back. `descent` (0 to 1, from the
  * hero's scroll) zooms in on the fix, where the hero dissolves the globe into the
  * local chart (the fixes are too close together for the globe's dots to resolve).
  * Frames render only while something moves, and never while it is off screen.
@@ -20,6 +21,46 @@ const facing = ([lat, lon]: [number, number]) => ({ phi: Math.PI - (lon * RAD - 
 
 const HOME = fixes[0]!.location;
 const TARGET = facing(HOME);
+
+/** cobe's marker elevation: the star's point stands this far above the sphere (in sphere radii of 0.8). */
+const ELEVATION = 0.01;
+
+/**
+ * The DC fix as cobe positions its markers (its `K` and `re` in cobe@2.1.0's dist): a unit
+ * vector from latitude and longitude, x = -cos(lat)cos(lon - pi), y = sin(lat),
+ * z = cos(lat)sin(lon - pi), pushed out to the marker's radius.
+ */
+const HOME_VEC = (() => {
+  const lat = HOME[0] * RAD;
+  const lon = HOME[1] * RAD - Math.PI;
+  const r = GLOBE_SPHERE + ELEVATION;
+  return [-Math.cos(lat) * Math.cos(lon) * r, Math.sin(lat) * r, Math.cos(lat) * Math.sin(lon) * r] as const;
+})();
+
+/**
+ * Where cobe would put the DC fix on the canvas, as fractions of its width and height
+ * (0 to 1, y down), and whether it faces us. This is cobe's marker projection with its
+ * flatten and offset options at their defaults, for a square canvas: rotate by phi about
+ * the vertical (`$`), tip by theta about the horizontal, and scale about the centre
+ * (`te` is just `scale` when the canvas is square).
+ */
+function projectHome(phi: number, theta: number, scale: number) {
+  const [vx, vy, vz] = HOME_VEC;
+  const cp = Math.cos(phi);
+  const sp = Math.sin(phi);
+  const x = cp * vx + sp * vz;
+  const z = cp * vz - sp * vx;
+  const ct = Math.cos(theta);
+  const st = Math.sin(theta);
+  const y = ct * vy - st * z;
+  const depth = st * vy + ct * z;
+  return {
+    x: (x * scale + 1) / 2,
+    y: (-y * scale + 1) / 2,
+    // On the near side, or past the sphere's outline (then it shows beside the disc, not behind it).
+    visible: depth >= 0 || Math.hypot(x, y) >= GLOBE_SPHERE,
+  };
+}
 
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 4);
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -76,8 +117,7 @@ export function Globe({
       glowColor: themeRgb('--color-globe-glow', [0.06, 0.06, 0.06]),
       markerElevation: 0.01,
       scale: 1,
-      // One invisible marker: the star is drawn over its anchor.
-      markers: [{ location: HOME, size: 0.0001, id: 'home' }],
+      // No markers: the star is an HTML element, placed by projectHome().
     };
 
     let globe: ReturnType<typeof createGlobe>;
@@ -119,9 +159,7 @@ export function Globe({
     let running = false;
     let visible = false;
     let lastD = -1;
-    // cobe moves its anchor elements a frame after update(), so run a couple of frames
-    // past the last change; otherwise the star keeps the previous frame's position.
-    let settleFrames = 0;
+    let starShown = false;
 
     // Frames run only while something moves: the spin-in, a drag and its drift back, or
     // the descent (woken by scroll). Otherwise the last frame stands and nothing repaints.
@@ -135,23 +173,23 @@ export function Globe({
       const centre = easeInOut(Math.min(d / 0.4, 1));
       if (!dragging) drag *= 0.94;
 
-      globe.update({
-        phi: TARGET.phi + (1 - settle) * 2.4 + drag * (1 - centre),
-        theta: TARGET.theta * (0.6 + 0.4 * centre),
-        scale: 1 + dz * 3.4,
-      });
+      const phi = TARGET.phi + (1 - settle) * 2.4 + drag * (1 - centre);
+      const theta = TARGET.theta * (0.6 + 0.4 * centre);
+      const scale = 1 + dz * DESCENT_ZOOM;
+      globe.update({ phi, theta, scale });
 
-      // The star rides cobe's anchor for the fix (and hides with it on the far side, in CSS).
-      const anchor = wrap.querySelector<HTMLElement>('div[style*="--cobe-home"]');
-      if (anchor) {
-        star.style.left = anchor.style.left;
-        star.style.top = anchor.style.top;
+      // The star stands on the fix, wherever this frame put it, and hides when the fix is round the back.
+      const home = projectHome(phi, theta, scale);
+      star.style.left = `${home.x * 100}%`;
+      star.style.top = `${home.y * 100}%`;
+      if (home.visible !== starShown) {
+        starShown = home.visible;
+        star.style.opacity = starShown ? '1' : '0';
       }
 
       const changed = (!still && t < 1) || dragging || Math.abs(drag) > 0.001 || d !== lastD;
       lastD = d;
-      settleFrames = changed ? 3 : settleFrames - 1;
-      if (visible && settleFrames > 0) raf = requestAnimationFrame(frame);
+      if (visible && changed) raf = requestAnimationFrame(frame);
       else running = false;
     };
 
@@ -222,8 +260,8 @@ export function Globe({
         ref={starRef}
         aria-hidden
         className="pointer-events-none absolute z-10 size-0 transition-opacity duration-200"
-        // cobe sets --cobe-visible-home only while the fix faces us; "N" is no opacity, so it falls back to 1.
-        style={{ opacity: 'var(--cobe-visible-home, 0)' }}
+        // Hidden until the first frame has placed it; Globe's frame() then sets left, top and opacity.
+        style={{ opacity: 0 }}
       >
         <StarMark tail={3.2} drawTail className="star-fix globe-star absolute bottom-0 -left-[12px] w-[24px]" />
         {/* The star's label, on a small charcoal plate beside its body (its left side on phones, where the right runs off screen) so it reads clear of the dots; it fades
