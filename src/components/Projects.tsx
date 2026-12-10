@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
 import { ArrowTopRightIcon, Cross1Icon, FileTextIcon, LockClosedIcon, PlusIcon } from '@radix-ui/react-icons';
 import { projects, type Project, type ProjectLink as ProjectLinkData } from '../content';
@@ -12,7 +13,7 @@ const PROJECT_IDS = projects.map((p) => `project-${p.id}`);
  * you are reading; each project is a plate (black for KBR work, bone otherwise).
  */
 export function Projects() {
-  const active = useActiveSection(PROJECT_IDS);
+  const active = useActiveSection(PROJECT_IDS, { rootMargin: '-20% 0px -65% 0px' });
 
   return (
     <Section
@@ -63,14 +64,20 @@ export function Projects() {
 
 function ProjectPlate({ project: p }: { project: Project }) {
   const ref = useReveal<HTMLLIElement>();
+  const [open, setOpen] = useState(false);
   const kbr = p.kind === 'work';
 
   return (
     <li ref={ref} id={`project-${p.id}`} className="reveal scroll-mt-24">
-      <Dialog.Root>
+      <Dialog.Root open={open} onOpenChange={setOpen}>
         <article
+          onClick={(e) => {
+            const target = e.target as Element | null;
+            if (target?.closest('a, button') || window.getSelection()?.toString()) return;
+            setOpen(true);
+          }}
           className={cn(
-            'rise group relative border-2 transition-[translate,box-shadow] duration-200 ease-out-expo hover:keyline has-[:focus-visible]:keyline',
+            'rise group relative cursor-pointer border-2 transition-[translate,box-shadow] duration-200 ease-out-expo hover:keyline',
             kbr
               ? 'border-chassis bg-chassis text-on-chassis [--keyline:var(--color-signal)]'
               : 'border-ink bg-bone-2 text-ink [--keyline:var(--color-signal)]',
@@ -101,11 +108,10 @@ function ProjectPlate({ project: p }: { project: Project }) {
               <InlineList className="mt-5" label="Built with" tone={kbr ? 'chassis' : 'bone'} signal={kbr} items={p.stack} />
 
               <div className="mt-auto flex flex-wrap items-center gap-x-6 gap-y-2 pt-7">
-                {/* Stretched trigger: the whole plate opens the details. */}
                 <Dialog.Trigger
                   className={cn(
-                    "inline-flex items-center gap-2 font-display text-[0.8125rem] font-bold tracking-[0.04em] uppercase [font-stretch:120%] after:absolute after:inset-0 after:content-[''] focus-visible:outline-none",
-                    kbr ? 'text-signal-ink' : 'text-signal-text',
+                    'inline-flex min-h-11 items-center gap-2 font-display text-[0.8125rem] font-bold tracking-[0.04em] uppercase [font-stretch:120%] focus-visible:outline-2 focus-visible:outline-offset-2',
+                    kbr ? 'text-signal-ink focus-visible:outline-signal-ink' : 'text-signal-text focus-visible:outline-signal',
                   )}
                 >
                   <PlusIcon aria-hidden className="transition-transform duration-300 ease-out-expo group-hover:rotate-90" />
@@ -118,7 +124,7 @@ function ProjectPlate({ project: p }: { project: Project }) {
                     link={link}
                     title={p.title}
                     className={cn(
-                      'relative z-10 inline-flex items-center gap-1 text-[0.8125rem] font-semibold underline-offset-4 hover:underline',
+                      'inline-flex min-h-11 items-center gap-1 text-[0.8125rem] font-semibold underline-offset-4 hover:underline',
                       kbr ? 'text-on-chassis' : 'text-ink',
                     )}
                   />
@@ -146,7 +152,7 @@ function ProjectDialog({ project: p }: { project: Project }) {
             <span className="flex items-center gap-3">
               {[p.context, p.year].filter(Boolean).join(' · ')}
             </span>
-            <Dialog.Close aria-label="Close" className="grid size-10 place-items-center hover:text-signal">
+            <Dialog.Close aria-label="Close" className="grid size-11 place-items-center hover:text-signal">
               <Cross1Icon aria-hidden />
             </Dialog.Close>
           </header>

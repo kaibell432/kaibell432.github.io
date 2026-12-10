@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useMotionValue, useScroll, useSpring, type MotionValue } from 'motion/react';
 
 /**
@@ -53,27 +53,52 @@ export function useInitialHashScroll() {
  * Returns the id of the section currently crossing the middle of the viewport.
  * `ids` must be a stable array (define it at module scope).
  */
-export function useActiveSection(ids: readonly string[]) {
+export function useActiveSection(
+  ids: readonly string[],
+  options: { rootMargin?: string; bottomId?: string } = {},
+) {
+  const { rootMargin = '-45% 0px -50% 0px', bottomId } = options;
   const [active, setActive] = useState<string | null>(null);
 
   useEffect(() => {
     const ratios = new Map<string, number>();
+    const resolve = () => {
+      if (
+        bottomId &&
+        ids.includes(bottomId) &&
+        window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4
+      ) {
+        return bottomId;
+      }
+      return ids.find((id) => (ratios.get(id) ?? 0) > 0) ?? null;
+    };
+    const update = () => setActive(resolve());
+
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           ratios.set(entry.target.id, entry.isIntersecting ? entry.intersectionRatio : 0);
         }
-        setActive(ids.find((id) => (ratios.get(id) ?? 0) > 0) ?? null);
+        update();
       },
-      { rootMargin: '-45% 0px -50% 0px', threshold: [0, 0.01] },
+      { rootMargin, threshold: [0, 0.01] },
     );
 
     for (const id of ids) {
       const el = document.getElementById(id);
       if (el) observer.observe(el);
     }
-    return () => observer.disconnect();
-  }, [ids]);
+
+    if (bottomId) {
+      update();
+      window.addEventListener('scroll', update, { passive: true });
+    }
+
+    return () => {
+      observer.disconnect();
+      if (bottomId) window.removeEventListener('scroll', update);
+    };
+  }, [ids, rootMargin, bottomId]);
 
   return active;
 }
@@ -153,7 +178,7 @@ export function useCollapsedHeight<T extends HTMLElement>() {
   const ref = useRef<T>(null);
   const [height, setHeight] = useState<number | null>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current;
     if (!el || !('ResizeObserver' in window)) return;
     const measure = () => {

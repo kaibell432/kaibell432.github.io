@@ -31,7 +31,7 @@ const TERRAIN: Record<string, Hill[]> = {
     { cx: -60, cy: 520, radius: 560, levels: 14, seed: 5.4 },
     { cx: 1150, cy: 60, radius: 260, levels: 7, seed: 0.7 },
   ],
-  contact: [
+  skills: [
     { cx: 920, cy: 560, radius: 600, levels: 16, seed: 2.2 },
     { cx: 150, cy: 60, radius: 300, levels: 8, seed: 6.1 },
   ],

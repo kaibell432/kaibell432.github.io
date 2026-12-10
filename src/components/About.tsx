@@ -42,12 +42,12 @@ export function About() {
             className="rise grid grid-cols-1 gap-x-8 gap-y-1 border-b border-ink/30 py-4 lg:grid-cols-[12rem_minmax(0,1fr)]"
           >
             <dt className="font-display text-base leading-tight font-extrabold [font-stretch:125%]">{title}</dt>
-            <dd className="max-w-3xl leading-relaxed text-pretty text-ink-muted">{body}</dd>
+            <dd className="max-w-[65ch] leading-relaxed text-pretty text-ink-muted">{body}</dd>
           </div>
         ))}
       </dl>
 
-      <div className="mt-6 flex flex-wrap items-baseline gap-x-5 gap-y-2">
+      <div className="mt-8 grid grid-cols-1 items-baseline gap-x-8 gap-y-2 lg:grid-cols-[12rem_minmax(0,1fr)]">
         <h3 className="stamp text-ink-muted">Off the clock</h3>
         <InlineList mono={false} items={about.hobbies} />
       </div>

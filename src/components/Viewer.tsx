@@ -54,22 +54,22 @@ export function ViewerLink({
                 href={item.src}
                 target="_blank"
                 rel="noreferrer"
-                className="hidden h-9 items-center gap-1.5 px-3 stamp text-ink-muted hover:text-ink sm:inline-flex"
+                className="grid size-11 place-items-center text-ink-muted hover:text-signal sm:inline-flex sm:h-11 sm:w-auto sm:items-center sm:gap-1.5 sm:px-3 sm:stamp sm:hover:text-ink"
               >
-                Open in new tab
+                <span className="max-sm:sr-only">Open in new tab</span>
                 <ArrowTopRightIcon aria-hidden />
               </a>
               <a
                 href={item.src}
                 download
                 aria-label={`Download ${item.title}`}
-                className="grid size-10 place-items-center text-ink-muted hover:text-signal"
+                className="grid size-11 place-items-center text-ink-muted hover:text-signal"
               >
                 <DownloadIcon aria-hidden />
               </a>
               <Dialog.Close
                 aria-label="Close"
-                className="grid size-10 place-items-center text-ink-muted hover:text-signal"
+                className="grid size-11 place-items-center text-ink-muted hover:text-signal"
               >
                 <Cross1Icon aria-hidden />
               </Dialog.Close>

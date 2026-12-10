@@ -81,7 +81,7 @@ function JobRow({ job }: { job: Job }) {
                   {role.start} – {role.end}
                 </p>
               </div>
-              <ul className="max-w-[68ch] space-y-2.5">
+              <ul className="max-w-[65ch] space-y-2.5">
                 {role.bullets.map((b) => (
                   <li key={b.slice(0, 32)} className="flex gap-3 leading-relaxed text-pretty text-on-chassis-muted">
                     <span aria-hidden className={cn('mt-[0.6em] size-1.5 shrink-0', now ? 'bg-signal' : 'bg-on-chassis/50')} />

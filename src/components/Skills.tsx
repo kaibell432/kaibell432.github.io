@@ -3,6 +3,7 @@ import { Accordion } from '@base-ui/react/accordion';
 import { ArrowTopRightIcon, PlusIcon } from '@radix-ui/react-icons';
 import { certification, education, legend, skills } from '../content';
 import { useCollapsedHeight, useReveal } from '../hooks';
+import { TopoBackground } from './TopoBackground';
 import { cn, InlineList, Section } from './ui';
 
 export function Skills() {
@@ -12,7 +13,13 @@ export function Skills() {
   const matrixRef = useReveal<HTMLDivElement>();
 
   return (
-    <Section id="skills" label="Skills & credentials" title="Languages, frameworks, and tools.">
+    <Section
+      id="skills"
+      label="Skills & credentials"
+      title="Languages, frameworks, and tools."
+      className="pb-16 sm:pb-20"
+      backdrop={<TopoBackground terrain="skills" className="opacity-70" />}
+    >
       <div className="space-y-8">
         {/* The spec matrix: one ruled table, a column per group. */}
         <div ref={matrixRef} className="reveal grid border-2 border-on-chassis sm:grid-cols-2 lg:grid-cols-4">
@@ -60,7 +67,7 @@ export function Skills() {
                   href={certification.url}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-[0.8125rem] font-bold text-signal-text underline-offset-4 hover:underline"
+                  className="-my-2 inline-flex min-h-11 items-center gap-1 text-[0.8125rem] font-bold text-signal-text underline-offset-4 hover:underline"
                 >
                   Verify on Credly
                   <ArrowTopRightIcon aria-hidden />
@@ -109,7 +116,7 @@ function CourseItem({ title, children }: { title: string; children: ReactNode })
   return (
     <Accordion.Item className="border-b border-on-chassis/20">
       <Accordion.Header>
-        <Accordion.Trigger className="group flex w-full items-center justify-between gap-4 py-3.5 text-left font-semibold hover:text-signal-ink focus-visible:text-signal-ink focus-visible:outline-none">
+        <Accordion.Trigger className="group flex w-full items-center justify-between gap-4 py-3.5 text-left font-semibold hover:text-signal-ink focus-visible:text-signal-ink focus-visible:outline-2 focus-visible:outline-signal-text focus-visible:outline-offset-2">
           {title}
           <PlusIcon
             aria-hidden
