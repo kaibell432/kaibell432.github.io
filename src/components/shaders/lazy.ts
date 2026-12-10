@@ -9,4 +9,3 @@ import { lazy } from 'react';
 export const StaticRadialGradient = lazy(() =>
   import('@paper-design/shaders-react').then((m) => ({ default: m.StaticRadialGradient })),
 );
-export const HalftoneDots = lazy(() => import('@paper-design/shaders-react').then((m) => ({ default: m.HalftoneDots })));

@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { themeRgb } from '../../themeColors';
 
 /**
- * Shared plumbing for the Paper shader surfaces (hero sun, portrait, contact
- * plate). The page's WebGL budget is four contexts: the globe plus these three.
+ * Shared plumbing for the Paper shader surfaces (hero sun and contact
+ * plate). The page has at most three WebGL contexts: the globe plus these two.
  */
 
 let supported: boolean | undefined;
@@ -77,8 +77,7 @@ export type Rgb = [number, number, number];
 export const token = {
   signal: () => themeRgb('--color-signal', [0, 0.25, 0.945]),
   ember: () => themeRgb('--color-ember', [0.965, 0.278, 0.149]),
-  chassis: () => themeRgb('--color-chassis', [0.075, 0.07, 0.055]),
-  bone: () => themeRgb('--color-bone', [0.796, 0.792, 0.773]),
+  star: () => themeRgb('--color-star', [1, 0.098, 0.267]),
 };
 
 /** `a` mixed toward `b` by `t` (0 to 1), in sRGB. */

@@ -239,12 +239,6 @@
     0 0 7px var(--color-globe-sphere);
 }
 
-/* The halftone screen over Kai's portrait when WebGL is unavailable (Portrait.tsx draws the real one in a shader). */
-.dot-screen {
-  background-image: radial-gradient(circle, var(--color-chassis) 0.9px, transparent 1.25px);
-  background-size: 4px 4px;
-}
-
 /* ------------------------------------------------------------------ */
 /* Motion. Content is visible by default; these only choreograph it.  */
 /* ------------------------------------------------------------------ */
