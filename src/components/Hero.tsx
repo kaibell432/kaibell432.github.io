@@ -134,7 +134,7 @@ export function Hero() {
               ref={portholeRef}
               className="porthole relative motion-safe:max-lg:sticky motion-safe:max-lg:top-[max(4.5rem,calc(50svh-min(50vw-1rem,13rem,50svh-3rem)))]"
             >
-              <SunGlow className="absolute -inset-[62%]" />
+              <SunGlow className="absolute -inset-[62%] translate-x-[13%] translate-y-[15%]" />
               <Reticle />
               {noGlobe ? (
                 <FixChart />

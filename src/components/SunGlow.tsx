@@ -1,54 +1,48 @@
 import { Suspense, useMemo, type CSSProperties } from 'react';
-import { GrainGradient } from './shaders/lazy';
-import { usePrefersReducedMotion } from '../hooks';
+import { StaticRadialGradient } from './shaders/lazy';
 import { cn } from './ui';
 import { token, toHex, useShaderGate } from './shaders/gate';
 
-/** The no-WebGL light: a soft ultramarine halo around the globe (no red, so nothing can blend violet). */
-const FALLBACK =
-  'radial-gradient(circle closest-side in oklch, var(--color-signal) 30%, color-mix(in oklch, var(--color-signal) 55%, transparent) 38%, transparent 46%)';
-
 /**
- * The sphere ends in a hard cut (the shader multiplies by step(0, d) at the rim,
- * with no smoothing), which shows as an aliased edge on a transparent background.
- * EDGE_FADE masks it: a circle the height of the box (the sphere's size), solid to
- * 70% of the radius (just inside the globe's edge, so the halo is at full strength
- * where it meets the globe) and fading to nothing at 98%. One mask layer, which
- * Firefox draws fine.
+ * The no-WebGL light: the same irregular glow from offset ellipses, signal blue in
+ * different sizes (no red, so nothing can blend violet). Each layer fades to
+ * transparent on its own, so no mask is needed for the edge.
  */
-const EDGE_FADE = 'radial-gradient(circle closest-side, oklch(0% 0 0) 70%, transparent 98%)';
+const FALLBACK = [
+  'radial-gradient(ellipse 38% 27% at 44% 50% in oklch, var(--color-signal) 0%, color-mix(in oklch, var(--color-signal) 70%, transparent) 50%, transparent 100%)',
+  'radial-gradient(ellipse 22% 33% at 61% 33% in oklch, color-mix(in oklch, var(--color-signal) 70%, transparent), transparent)',
+  'radial-gradient(ellipse 30% 17% at 31% 62% in oklch, color-mix(in oklch, var(--color-signal) 60%, transparent), transparent)',
+  'radial-gradient(ellipse 15% 20% at 24% 41% in oklch, color-mix(in oklch, var(--color-signal) 40%, transparent), transparent)',
+  'radial-gradient(ellipse 50% 40% at 48% 47% in oklch, color-mix(in oklch, var(--color-signal) 22%, transparent), transparent)',
+].join(', ');
 
 /**
- * The hero's light behind the globe: a Paper GrainGradient in its sphere shape,
- * colour moving inside a soft, grained ball on a transparent background, with Kai's
- * settings from Paper's site (on a 16:9 canvas, so the shader box keeps that shape).
+ * The hero's light behind the globe: a still, irregular glow, ultramarine with a
+ * small red point at its core, its edge stippled away to nothing. Hero.tsx
+ * positions it through className.
  *
- * The colours are stepped: signal-hi, signal, signal-deep, dark, star-deep, star
- * (index.css :root). The shader blends neighbouring colours, and blue blended
- * straight into red turns violet, so the red is reached through a dark step
- * instead. Red is one colour in six, an accent where the light catches the ball.
- * It moves slower than Kai's Paper setting (3.4 rather than 5.03), so it reads as
- * ambient.
+ * It is a Paper StaticRadialGradient on a transparent background (colorBack with
+ * alpha 0): the shader's own falloff is the edge, so the charcoal hero and its
+ * topographic lines show straight through. The colours run from the rim inward
+ * (the last one sits at the focal point): signal three times and signal-hi keep
+ * the blue wide, then the steps signal-deep, dark, star-deep (index.css :root) so
+ * the blue never blends straight into red (that turns violet), and the star last,
+ * so the red is a small point, one colour in eight. `distortion` lumps the outline
+ * and `grainMixer` stipples it. The shader draws a circle, so it is drawn in a
+ * square and squashed to a flatter ellipse by the transform.
  *
- * Size: Hero.tsx makes this element 2.24x the porthole. The 16:9 box at 86% of
- * that is about 1.08 porthole widths tall, so the faded sphere reaches about 1.06
- * porthole widths: a halo just outside the globe (whose disc is 0.8 of it).
- *
- * Paper runs the motion and pauses it off screen and in hidden tabs; with reduced
- * motion the speed is 0. During the descent it fades out with the globe
- * (.porthole .sun-glow in index.css, on the same --fade phase).
+ * It does not move (speed 0, no drift): the hero's motion is the descent. During
+ * the descent it fades out with the globe (.porthole .sun-glow in index.css, on
+ * the same --fade phase).
  */
 export function SunGlow({ className }: { className?: string }) {
   const [ref, state] = useShaderGate<HTMLDivElement>();
-  const still = usePrefersReducedMotion();
 
-  const colors = useMemo(
-    () =>
-      state === 'live'
-        ? [token.signalHi(), token.signal(), token.signalDeep(), token.dark(), token.starDeep(), token.star()].map(toHex)
-        : null,
-    [state],
-  );
+  const colors = useMemo(() => {
+    if (state !== 'live') return null;
+    const signal = token.signal();
+    return [signal, signal, signal, token.signalHi(), token.signalDeep(), token.dark(), token.starDeep(), token.star()].map(toHex);
+  }, [state]);
 
   return (
     <div
@@ -59,21 +53,26 @@ export function SunGlow({ className }: { className?: string }) {
     >
       {colors ? (
         <div
-          className="absolute top-1/2 left-1/2 aspect-video w-[86%] -translate-x-1/2 -translate-y-1/2"
-          style={{ maskImage: EDGE_FADE, WebkitMaskImage: EDGE_FADE }}
+          className="absolute top-[48%] left-[47%] aspect-square w-[78%]"
+          style={{ transform: 'translate(-50%, -50%) scaleY(0.46)' }}
         >
           <Suspense fallback={null}>
-            <GrainGradient
+            <StaticRadialGradient
               className="size-full"
-              colors={colors}
-              colorBack="#00000000"
-              speed={still ? 0 : 3.4}
+              speed={0}
               frame={0}
-              scale={0.98}
-              shape="sphere"
-              softness={0.89}
-              intensity={0.16}
-              noise={0.12}
+              colorBack="#00000000"
+              colors={colors}
+              radius={0.95}
+              focalDistance={0.3}
+              focalAngle={-45}
+              falloff={0.1}
+              mixing={1}
+              distortion={0.6}
+              distortionShift={0}
+              distortionFreq={5}
+              grainMixer={1}
+              grainOverlay={0}
               minPixelRatio={1}
               maxPixelCount={2_500_000}
             />
