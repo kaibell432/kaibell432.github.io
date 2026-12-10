@@ -270,12 +270,13 @@
 
   /* Kai's star on the fix: blooms with a quarter turn, then the tail drops. */
   .star-fix .star-body {
-    transform-box: fill-box;
-    transform-origin: center;
+    /* The star's centre in its 100-wide view box (the tailed body is clipped, so fill-box would centre on the whole tail). */
+    transform-box: view-box;
+    transform-origin: 50px 50px;
     animation: star-bloom 900ms var(--ease-out-expo) 1900ms both;
   }
 
-  .star-fix .star-tail {
+  .star-fix .star-tail-draw {
     animation: star-tail 900ms var(--ease-out-expo) 2400ms both;
   }
 
@@ -376,8 +377,8 @@
 /* The sign-off star in Contact: blooms when the band comes into view, then its tail drops. */
 @media (prefers-reduced-motion: no-preference) {
   .reveal .sign-off .star-body {
-    transform-box: fill-box;
-    transform-origin: center;
+    transform-box: view-box;
+    transform-origin: 50px 50px;
     transition: transform 900ms var(--ease-out-expo) 200ms;
   }
 
@@ -385,11 +386,11 @@
     transform: scale(0) rotate(-90deg);
   }
 
-  .reveal .sign-off path:last-child {
+  .reveal .sign-off .star-tail {
     transition: clip-path 1400ms var(--ease-out-expo) 700ms;
   }
 
-  .reveal[data-armed]:not([data-shown]) .sign-off path:last-child {
+  .reveal[data-armed]:not([data-shown]) .sign-off .star-tail {
     clip-path: inset(0 0 100% 0);
   }
 }
