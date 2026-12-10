@@ -2,7 +2,8 @@ import { Suspense, useMemo, type CSSProperties } from 'react';
 import { PulsingBorder } from './shaders/lazy';
 import { usePrefersReducedMotion } from '../hooks';
 import { cn } from './ui';
-import { mixRgb, token, toHex, useShaderGate } from './shaders/gate';
+import { token, toHex, useShaderGate } from './shaders/gate';
+import { themeHex } from '../themeColors';
 
 /*
  * Geometry. Hero.tsx makes this element square and 2.24x the porthole
@@ -19,10 +20,10 @@ import { mixRgb, token, toHex, useShaderGate } from './shaders/gate';
 const BOX = 0.6;
 const SCALE = (0.8 / 2 / 2.24 / BOX) * 2;
 
-/** The no-WebGL light: a thin ultramarine line on the horizon with a soft vermilion-to-scarlet haze above it. */
+/** The no-WebGL light: a thin ultramarine line on the horizon with a soft vermilion haze above it. */
 const FALLBACK = [
   'radial-gradient(circle closest-side, transparent 35%, var(--color-signal-ink) 35.8%, var(--color-signal) 36.6%, transparent 38.5%)',
-  'radial-gradient(circle closest-side, transparent 36%, color-mix(in oklab, var(--color-ember) 30%, transparent) 40%, color-mix(in oklab, var(--color-star) 14%, transparent) 45%, transparent 50%)',
+  'radial-gradient(circle closest-side, transparent 36%, color-mix(in oklab, var(--color-ember) 30%, transparent) 40%, color-mix(in oklab, var(--color-ember) 12%, transparent) 45%, transparent 50%)',
 ].join(', ');
 
 /**
@@ -31,8 +32,8 @@ const FALLBACK = [
  * drift around the edge (so the light gathers on parts of the rim and moves, rather
  * than making an even ring), and its smoke throws faint wisps up off it. The
  * settings start from Paper's own "Northern lights" preset, with a thinner line
- * and the brand colours: ultramarine, a blue-red blend, vermilion, scarlet, and
- * ultramarine again so blue leads.
+ * and the brand colours: ultramarine, the brighter signal blue, vermilion, and
+ * ultramarine again so blue leads. No scarlet: the star keeps the only red.
  *
  * Paper runs the motion on its own clock and pauses it off screen and in hidden
  * tabs; with reduced motion the speed is 0, so it holds one frame. During the
@@ -45,9 +46,8 @@ export function SunGlow({ className }: { className?: string }) {
 
   const colors = useMemo(() => {
     if (state !== 'live') return null;
-    const signal = token.signal();
-    const ember = token.ember();
-    return [toHex(signal), toHex(mixRgb(signal, ember, 0.5)), toHex(ember), toHex(token.star()), toHex(signal)];
+    const signal = toHex(token.signal());
+    return [signal, themeHex('--color-signal-hi', '#2a3cff'), toHex(token.ember()), signal];
   }, [state]);
 
   return (
