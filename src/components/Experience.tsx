@@ -18,7 +18,7 @@ export function Experience() {
     <Section
       id="experience"
       label="Experience"
-      title="Two jobs, a single pipeline."
+      title="Where I’ve worked."
       backdrop={
         <>
           <TopoBackground terrain="record" className="opacity-70" />

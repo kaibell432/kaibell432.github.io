@@ -68,7 +68,7 @@ export function Contact() {
                 id="contact-title"
                 className="font-wide text-[1.85rem] leading-[1.02] font-extrabold tracking-[-0.03em] text-balance sm:text-4xl lg:text-[2.5rem]"
               >
-                Got a project in mind?
+                Working on something?
               </h2>
               <p className="mt-3 max-w-[44ch] text-base leading-relaxed text-pretty text-ink-muted">
                 I’m always up for freelance or collaborative work, or for talking through a front-end or geospatial data problem. Email is the best way to reach me.
