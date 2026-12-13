@@ -62,8 +62,8 @@ export const fixes: { key: string; label: string; place: string; location: [numb
 export const about = {
   title: 'From labeling the data to building the tools.',
   paragraphs: [
-    'I studied computer science at the University of Virginia and graduated in 2024. I gravitated toward the places where software meets data: R and Python for analysis, Django and Node for the web, and a machine-learning project that predicted wildfire size from 1.88 million U.S. fire records.',
-    'My first role after school was at Enabled Intelligence, labeling geospatial imagery, full-motion video, and SAR data used to train AI models for government programs. I moved into quality control, where the job was finding the patterns behind annotation errors and turning them into better guidelines and training, not just fixing individual labels.',
+    'I studied computer science at the University of Virginia and graduated in 2024. I gravitated toward the places where software meets data: R and Python for analysis, Django and Node for the web, and a machine-learning project that predicted wildfire size from 1.88 million U.S. fire records. I also built an AI meal planner of my own.',
+    'At Enabled Intelligence, where I also interned, I labeled geospatial imagery, full-motion video, and SAR data used to train AI models for government programs. I moved into quality control, where the job was finding the patterns behind annotation errors and turning them into better guidelines and training, not just fixing individual labels.',
     'Now I’m an Associate Technical Professional at KBR, working alongside a team of systems engineers. My part is the software: React apps that sit on top of SharePoint and high-volume geospatial data sources, with AI features that help analysts sift through large datasets.',
   ],
   focus: [
