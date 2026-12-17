@@ -51,8 +51,9 @@ export function Hero() {
     >
       {/* overflow-clip, not hidden: hidden would make this a scroll container and stop the porthole pinning below lg. */}
       <div className="relative flex flex-col overflow-clip lg:sticky lg:top-0 lg:h-svh">
-        <HeroCorners />
-        <TopoBackground terrain="hero" parallax />
+        <div className="relative flex min-h-0 flex-1 flex-col">
+          <HeroCorners />
+          <TopoBackground terrain="hero" parallax />
 
         <div ref={stageRef} className="container-site container-hero relative grid flex-1 grid-cols-1 items-center gap-10 min-h-0 pt-[5.75rem] pb-10 lg:grid-cols-12 lg:gap-8 lg:pt-[5.5rem] lg:pb-6">
           {/* The spec plate. It eases up and back as the descent runs. */}
@@ -146,6 +147,7 @@ export function Hero() {
             </div>
             <div aria-hidden className="hidden h-[85svh] max-lg:block" />
           </div>
+        </div>
         </div>
 
         {/* The belt along the bottom: the grain gradient, then the project manifest (wide screens; Projects lists them below). */}
